@@ -1,145 +1,239 @@
-﻿using AnteMortemAPİ.Context;
-using AnteMortemAPİ.Controllers;
-using AnteMortemAPİ.Dto.AnteMortemDto;
-using AnteMortemAPİ.Entitity;
-using AnteMortemAPİ.Service;
-using AutoMapper;
-using Microsoft.AspNetCore.Http;
+﻿using AnteMortemWeb.UI.Dtos.AnteMortemReportDto;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using System;
-using System.Reflection;
+using Newtonsoft.Json;
+using System.Text;
 
-namespace AnteMortemAPİ.Controllers
+namespace AnteMortemWeb.UI.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class AnteMortemReportController : ControllerBase
+    public class AnteMortemReportController : Controller
     {
-        private readonly Apicontext _context;
-        private readonly IEmailService _emailService;
-        private readonly IPdfService _pdfService;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public AnteMortemReportController(Apicontext context, IEmailService emailService, IPdfService pdfService)
+        public AnteMortemReportController(IHttpClientFactory httpClientFactory)
         {
-            _context = context;
-            _emailService = emailService;
-            _pdfService = pdfService;
+            _httpClientFactory = httpClientFactory;
         }
+
+        public async Task<IActionResult> Index()
+        {
+            var client = _httpClientFactory.CreateClient();
+            var responseMessage = await client.GetAsync("https://localhost:7194/api/AnteMortemReport");
+
+            if (responseMessage.IsSuccessStatusCode)
+            {
+                var jsonData = await responseMessage.Content.ReadAsStringAsync();
+                var values = JsonConvert.DeserializeObject<List<ResultAnteMortemReportDto>>(jsonData);
+                return View(values);
+            }
+
+            return View(new List<ResultAnteMortemReportDto>());
+        }
+        [HttpGet]
+        public async Task<IActionResult> PdfContent(int id)
+        {
+            if (id <= 0)
+                return Content("Hatalı Id : " + id);
+
+            var client = _httpClientFactory.CreateClient();
+
+            var response = await client.GetAsync(
+                $"https://localhost:7194/api/AnteMortemReport/GetAnteMortemReport?id={id}");
+
+            if (!response.IsSuccessStatusCode)
+                return Content("API Hatası : " + response.StatusCode);
+
+            var json = await response.Content.ReadAsStringAsync();
+
+            if (string.IsNullOrWhiteSpace(json))
+                return Content("API boş veri döndürdü.");
+
+            var value = JsonConvert.DeserializeObject<ResultAnteMortemReportDto>(json);
+
+            if (value == null)
+                return Content("Deserialize başarısız.");
+
+            return View(value);
+        }
+
+        public async Task<IActionResult> PdfBatch(List<int> ids)
+        {
+            var client = _httpClientFactory.CreateClient();
+
+            var models = new List<ResultAnteMortemReportDto>();
+
+            foreach (var id in ids)
+            {
+                var response = await client.GetAsync(
+                    $"https://localhost:7194/api/AnteMortemReport/GetAnteMortemReport?id={id}");
+
+                if (!response.IsSuccessStatusCode)
+                    continue;
+
+                var json = await response.Content.ReadAsStringAsync();
+
+                var item = JsonConvert.DeserializeObject<ResultAnteMortemReportDto>(json);
+
+                if (item != null)
+                    models.Add(item);
+            }
+
+            return View(models);
+        }
+
 
         [HttpGet]
-        public IActionResult anteMortemReportList()
+        public async Task<IActionResult> Details(int id)
         {
-            var values = _context.AnteMortemReports.ToList();
-            return Ok(values);
+            var client = _httpClientFactory.CreateClient();
+            var response = await client.GetAsync("https://localhost:7194/api/AnteMortemReport/GetAnteMortemReport?id=" + id);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return View();
+            }
+
+            var jsonData = await response.Content.ReadAsStringAsync();
+            var value = JsonConvert.DeserializeObject<ResultAnteMortemReportDto>(jsonData);
+
+            if (value == null)
+            {
+                return RedirectToAction("Index");
+            }
+
+            return View(value);
         }
-       
 
-        [HttpPost("SendAnteMortemReports")]
-        public async Task<IActionResult> SendAnteMortemReports(
-    [FromBody] SendAnteMortemReportsRequest request)
+
+
+
+        [HttpGet]
+        public IActionResult Create()
         {
-            try
-            {
-                if (request.ReportIds == null || !request.ReportIds.Any())
-                {
-                    return BadRequest(new
-                    {
-                        success = false,
-                        message = "En az bir rapor seçiniz."
-                    });
-                }
-
-                // PDF oluştur
-                var pdfBytes = await _pdfService.GeneratePdfAsync(
-                    request.ReportIds,
-                    Request);
-
-                // Mail gönder
-                await _emailService.SendWithAttachmentAsync(
-                    request.To,
-                    request.Subject,
-                    request.Body,
-                    pdfBytes,
-                    "AnteMortemRaporlari.pdf");
-
-                return Ok(new
-                {
-                    success = true,
-                    message = $"{request.ReportIds.Count} rapor başarıyla PDF ekli olarak gönderildi."
-                });
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = ex.Message,
-                    inner = ex.InnerException?.Message
-                });
-            }
+            return View();
         }
 
         [HttpPost]
-        public IActionResult CreateAnteMortemReport([FromBody] AnteMortemReport anteMortemReport)
+        public async Task<IActionResult> Create(CreateAnteMortemReportDto model)
         {
-            if (anteMortemReport == null)
+
+
+            var client = _httpClientFactory.CreateClient();
+
+            var jsonData = JsonConvert.SerializeObject(model);
+
+            StringContent content = new StringContent(jsonData, Encoding.UTF8, "application/json");
+
+            var response = await client.PostAsync("https://localhost:7194/api/AnteMortemReport", content);
+
+            if (response.IsSuccessStatusCode)
             {
-                return BadRequest("Veri boş geldi.");
+                return RedirectToAction("Index");
             }
 
-            try
+            return View(model);
+        }
+       
+        [HttpGet]
+        public async Task<IActionResult> DetailsByKupeNo(string kupeNo)
+        {
+            var client = _httpClientFactory.CreateClient();
+
+            var response = await client.GetAsync(
+                $"https://localhost:7194/api/AnteMortemReport/ByKupeNo/{kupeNo}");
+
+            if (!response.IsSuccessStatusCode)
             {
-                _context.AnteMortemReports.Add(anteMortemReport);
-                _context.SaveChanges();
-                return Ok();
+                return RedirectToAction("Index");
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = ex.Message,
-                    detail = ex.InnerException?.Message
-                });
-            }
+
+            var jsonData = await response.Content.ReadAsStringAsync();
+
+            var value = JsonConvert.DeserializeObject<ResultAnteMortemReportDto>(jsonData);
+
+            return View("Details", value);
         }
 
-        [HttpDelete]
-        public IActionResult DeleteAnteMortemReport(int id)
+        public async Task<IActionResult> Delete(int id)
         {
-            var value = _context.AnteMortemReports.Find(id);
-            _context.AnteMortemReports.Remove(value);
-            _context.SaveChanges();
-            return Ok("Şef sistemden silindi");
+            var client = _httpClientFactory.CreateClient();
+            await client.DeleteAsync("https://localhost:7194/api/AnteMortemReport?id=" + id);
+            return RedirectToAction("Index");
         }
-
-        [HttpGet("GetAnteMortemReport")]
-        public IActionResult GetAnteMortemReport(int id)
+        [HttpGet]
+        public async Task<IActionResult> Update(int id)
         {
-            return Ok(_context.AnteMortemReports.Find(id));
+            var client = _httpClientFactory.CreateClient();
+            var responseMessage = await client.GetAsync("https://localhost:7194/api/AnteMortemReport/GetAnteMortemReport?id=" + id);
+            var jsonData = await responseMessage.Content.ReadAsStringAsync();
+            var value = JsonConvert.DeserializeObject<GetAnteMortemReportByIdDto>(jsonData);
+            return View(value);
         }
 
-        [HttpPut]
-        public IActionResult UpdateAnteMortemReport(AnteMortemReport AnteMortemReport)
+
+        [HttpPost]
+        public async Task<IActionResult> UpdateFeature(UpdateAnteMortemReportDto updateFeatureDto)
         {
-            _context.AnteMortemReports.Update(AnteMortemReport);
-            _context.SaveChanges();
-            return Ok("Şef güncelleme işlemi başarılı");
+            var client = _httpClientFactory.CreateClient();
+            var jsonData = JsonConvert.SerializeObject(updateFeatureDto);
+            StringContent stringContent = new StringContent(jsonData, Encoding.UTF8, "application/json");
+            await client.PutAsync("https://localhost:7194/api/AnteMortemReport", stringContent);
+            return RedirectToAction("FeatureList");
         }
-        
-        [HttpGet("ByKupeNo/{kupeNo}")]
-        public async Task<IActionResult> GetByKupeNo(string kupeNo)
+        [HttpPost]
+        public IActionResult SendSelectedReports(List<int> ids, string to, string subject, string body)
         {
-            var record = await _context.AnteMortemReports
-                .FirstOrDefaultAsync(x =>
-                    x.HayvanSayisiKulakKupeleri != null &&
-                    x.HayvanSayisiKulakKupeleri.Contains(kupeNo));
-
-            if (record == null)
-                return NotFound();
-
-            return Ok(record);
+            // TODO: Implement email sending logic
+            Console.WriteLine($"Sending email for reports: {string.Join(", ", ids)}. To: {to}, Subject: {subject}, Body: {body}");
+            return Ok();
         }
+        private string CreateMailBody(int raporSayisi)
+        {
+            return $@"
+    <div style='font-family:Arial,Helvetica,sans-serif;font-size:14px;color:#333'>
+
+        <h2 style='color:#0B7A3E;margin-bottom:20px'>
+            TARSAN ET ÜRÜNLERİ
+        </h2>
+
+        <p>Sayın Yetkili,</p>
+
+        <p>
+            Talep etmiş olduğunuz
+            <strong>{raporSayisi}</strong>
+            adet Ante Mortem Muayene Raporu
+            ekte PDF olarak gönderilmiştir.
+        </p>
+
+        <table style='border-collapse:collapse'>
+
+            <tr>
+                <td style='padding:4px'><b>Gönderim Tarihi :</b></td>
+                <td style='padding:4px'>{DateTime.Now:dd.MM.yyyy HH:mm}</td>
+            </tr>
+
+            <tr>
+                <td style='padding:4px'><b>Rapor Sayısı :</b></td>
+                <td style='padding:4px'>{raporSayisi}</td>
+            </tr>
+
+        </table>
+
+        <br/>
+
+        <p>İyi çalışmalar dileriz.</p>
+
+        <hr/>
+
+        <b>TARSAN ET ÜRÜNLERİ</b>
+
+        <br/>
+
+        <small>
+            Bu e-posta sistem tarafından otomatik oluşturulmuştur.
+        </small>
+
+    </div>";
+        }
+
     }
 }

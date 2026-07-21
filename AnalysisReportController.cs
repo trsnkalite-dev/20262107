@@ -1,423 +1,316 @@
 ﻿
-using AnteMortemAPİ.Context;
-using AnteMortemAPİ.Dto.AnalysisReportDto;
-using AnteMortemAPİ.Entitity;
-using AutoMapper;
-using Microsoft.AspNetCore.Http;
+
+
+
+using AnteMortemWeb.UI.Dtos.AnalysisReportDto;
+using AnteMortemWeb.UI.Dtos.AnteMortemReportDto;
+using AnteMortemWeb.UI.Models;
+using Azure;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
 
-namespace AnteMortemAPİ.Controllers
+namespace AnteMortemWeb.UI.Controllers
 {
-    [Route("api/[controller]")]
-    [ApiController]
-
-    public class AnalysisReportController : ControllerBase
+    public class AnalysisReportController : Controller
     {
-        private readonly Apicontext _context;
+        private readonly IHttpClientFactory _httpClientFactory;
 
-        public AnalysisReportController(Apicontext context)
+        public AnalysisReportController(IHttpClientFactory httpClientFactory)
         {
-            _context = context;
+            _httpClientFactory = httpClientFactory;
         }
 
-
-        public class CsvUploadRequest
+        private HttpClient CreateClient()
         {
-            public IFormFile File { get; set; }
+            // Localhost SSL hatalarını bypass etmek için handler kullanıyoruz
+            var handler = new HttpClientHandler
+            {
+                ServerCertificateCustomValidationCallback = (message, cert, chain, errors) => true
+            };
+            var client = new HttpClient(handler);
+            return client;
         }
 
-        [HttpGet("dashboard")]
         public async Task<IActionResult> Dashboard()
         {
-            var reports = await _context.AnalysisReports.Include(x => x.Analyses).ToListAsync();
-            var results = reports.Select(x => new ResultAnalysisReportDto
-            {
-                Id = x.Id,
-                ReportNo = x.ReportNo,
-                ReportDate = x.ReportDate,
-                AnalysisType = x.AnalysisType,
-                ProductName = x.ProductName,
-                SamplingLocation = x.SamplingLocation,
-                LotNo = x.LotNo,
-                ProductionDate = x.ProductionDate,
-                ExpiryDate = x.ExpiryDate,
-                Analyses = x.Analyses.Select(a => new ResultAnalysisReportDto.AnalysisItemDto
-                {
-                    Id = a.Id,
-                    AnalysisName = a.AnalysisName,
-                    LimitValue = a.LimitValue,
-                    Result = a.Result,
-                    Sonuc = a.Sonuc,
-                    Positive = a.Positive,
-                    AnalysisReportId = a.AnalysisReportId
-                }).ToList()
-            }).ToList();
+            var client = CreateClient();
+            var response = await client.GetAsync("https://localhost:7194/api/AnalysisReport/dashboard");
 
-            return Ok(results);
+            if (!response.IsSuccessStatusCode)
+                return View(new List<ResultAnalysisReportDto>());
+
+            var jsonData = await response.Content.ReadAsStringAsync();
+            var values = JsonConvert.DeserializeObject<List<ResultAnalysisReportDto>>(jsonData)
+                         ?? new List<ResultAnalysisReportDto>();
+            return View(values);
         }
 
-        [HttpGet("GetAnalysisReport")]
-        public async Task<IActionResult> GetAnalysisReport(int id)
+        public async Task<IActionResult> Index(int page = 1, int limit = 20)
         {
-            var report = await _context.AnalysisReports
-                .Include(x => x.Analyses)
-                .FirstOrDefaultAsync(x => x.Id == id);
+            var client = CreateClient();
+            var response = await client.GetAsync($"https://localhost:7194/api/AnalysisReport?page={page}&limit={limit}");
 
-            if (report == null)
-            {
-                return NotFound();
-            }
+            if (!response.IsSuccessStatusCode)
+                return View(new PaginatedAnalysisReportViewModel());
 
-            var result = new ResultAnalysisReportDto
+            var jsonData = await response.Content.ReadAsStringAsync();
+
+            // Try to deserialize as paginated first, then as list for backward compatibility
+            try
             {
-                Id = report.Id,
-                ReportNo = report.ReportNo,
-                ReportDate = report.ReportDate,
-                AnalysisType = report.AnalysisType,
-                ProductName = report.ProductName,
-                SamplingLocation = report.SamplingLocation,
-                LotNo = report.LotNo,
-                ProductionDate = report.ProductionDate,
-                ExpiryDate = report.ExpiryDate,
-                Analyses = report.Analyses.Select(a => new ResultAnalysisReportDto.AnalysisItemDto
+                var paginated = JsonConvert.DeserializeObject<PaginatedAnalysisReportDto>(jsonData);
+                if (paginated != null && paginated.Data != null)
                 {
-                    Id = a.Id,
-                    AnalysisName = a.AnalysisName,
-                    LimitValue = a.LimitValue,
-                    Result = a.Result,
-                    Sonuc = a.Sonuc,
-                    Positive = a.Positive,
-                    AnalysisReportId = a.AnalysisReportId
-                }).ToList()
-            };
-
-            return Ok(result);
-        }
-
-        [HttpGet]
-        public async Task<IActionResult> GetAllAnalysisReports(int? page, int? limit)
-        {
-            var query = _context.AnalysisReports.Include(x => x.Analyses).OrderByDescending(x => x.ReportDate);
-            int total = await query.CountAsync();
-
-            if (page.HasValue && limit.HasValue)
-            {
-                query = (IOrderedQueryable<AnalysisReport>)query.Skip((page.Value - 1) * limit.Value).Take(limit.Value);
-            }
-
-            var reports = await query.ToListAsync();
-            var results = reports.Select(x => new ResultAnalysisReportDto
-            {
-                Id = x.Id,
-                ReportNo = x.ReportNo,
-                ReportDate = x.ReportDate,
-                AnalysisType = x.AnalysisType,
-                ProductName = x.ProductName,
-                SamplingLocation = x.SamplingLocation,
-                LotNo = x.LotNo,
-                ProductionDate = x.ProductionDate,
-                ExpiryDate = x.ExpiryDate,
-                Analyses = x.Analyses.Select(a => new ResultAnalysisReportDto.AnalysisItemDto
-                {
-                    Id = a.Id,
-                    AnalysisName = a.AnalysisName,
-                    LimitValue = a.LimitValue,
-                    Result = a.Result,
-                    Sonuc = a.Sonuc,
-                    Positive = a.Positive,
-                    AnalysisReportId = a.AnalysisReportId
-                }).ToList()
-            }).ToList();
-
-            if (page.HasValue && limit.HasValue)
-            {
-                return Ok(new { data = results, total = total });
-            }
-
-            return Ok(results);
-        }
-
-        [HttpPost("upload-analysis-report-csv")]
-        public async Task<IActionResult> UploadAnalysisReportCsv(IFormFile file)
-        {
-            if (file == null || file.Length == 0)
-                return BadRequest("Dosya seçilmedi");
-
-            int addedCount = 0;
-
-            using var reader = new StreamReader(file.OpenReadStream());
-
-            bool firstLine = true;
-
-            while (!reader.EndOfStream)
-            {
-                var line = await reader.ReadLineAsync();
-
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                // Header geç
-                if (firstLine)
-                {
-                    firstLine = false;
-                    continue;
+                    return View(new PaginatedAnalysisReportViewModel
+                    {
+                        Reports = paginated.Data,
+                        TotalCount = paginated.Total,
+                        CurrentPage = page,
+                        PageSize = limit
+                    });
                 }
-
-                // CSV ;
-                var columns = line.Split(';');
-
-                if (columns.Length < 10)
-                    continue;
-
-                // Temizlik
-                for (int i = 0; i < columns.Length; i++)
-                {
-                    columns[i] = columns[i]
-                        .Replace("\"", "")
-                        .Trim();
-                }
-
-                DateTime reportDate;
-                DateTime? productionDate = null;
-                DateTime? expiryDate = null;
-
-                DateTime.TryParse(columns[2], out reportDate);
-
-                if (DateTime.TryParse(columns[6], out var parsedProduction))
-                {
-                    productionDate = parsedProduction;
-                }
-
-                if (DateTime.TryParse(columns[7], out var parsedExpiry))
-                {
-                    expiryDate = parsedExpiry;
-                }
-
-                // Aynı rapor varsa tekrar ekleme
-                var exists = await _context.AnalysisReports
-                    .AnyAsync(x => x.ReportNo == columns[1]);
-
-                if (exists)
-                    continue;
-
-                var report = new AnalysisReport
-                {
-                    ReportNo = columns[1],
-                    ReportDate = reportDate,
-                    AnalysisType = columns[3],
-                    ProductName = columns[4],
-                    SamplingLocation = columns[5],
-                    ProductionDate = productionDate,
-                    ExpiryDate = expiryDate,
-                    LotNo = columns[8],
-                    Sonuc = columns[9]
-                };
-
-                _context.AnalysisReports.Add(report);
-                addedCount++;
             }
+            catch { }
 
-            await _context.SaveChangesAsync();
+            var values = JsonConvert.DeserializeObject<List<ResultAnalysisReportDto>>(jsonData)
+                         ?? new List<ResultAnalysisReportDto>();
 
-            return Ok(new
+            return View(new PaginatedAnalysisReportViewModel
             {
-                message = "AnalysisReport CSV başarıyla aktarıldı",
-                addedCount = addedCount
+                Reports = values,
+                TotalCount = values.Count,
+                CurrentPage = 1,
+                PageSize = values.Count
             });
         }
 
-        [HttpPost("upload-analysis-items-csv")]
-        public async Task<IActionResult> UploadAnalysisItemsCsv(IFormFile file)
-        {
-            if (file == null || file.Length == 0)
-                return BadRequest("Dosya seçilmedi");
-
-            int addedCount = 0;
-
-            using var reader = new StreamReader(file.OpenReadStream());
-
-            bool firstLine = true;
-
-            while (!reader.EndOfStream)
-            {
-                var line = await reader.ReadLineAsync();
-
-                if (string.IsNullOrWhiteSpace(line))
-                    continue;
-
-                if (firstLine)
-                {
-                    firstLine = false;
-                    continue;
-                }
-
-                // Önce ; dene
-                var columns = line.Split(';');
-
-                // Eğer tek kolon çıktıysa , dene
-                if (columns.Length == 1)
-                {
-                    columns = line.Split(',');
-                }
-
-                if (columns.Length < 5)
-                    continue;
-
-                for (int i = 0; i < columns.Length; i++)
-                {
-                    columns[i] = columns[i]
-                        .Replace("\"", "")
-                        .Trim();
-                }
-
-                string reportNo = columns[0].Replace("\uFEFF", "").Trim();
-
-                var report = await _context.AnalysisReports
-                    .FirstOrDefaultAsync(x => x.ReportNo.Trim() == reportNo.Trim());
-
-                if (report == null)
-                    continue;
-
-                var item = new AnalysisItem
-                {
-                    AnalysisName = columns[0],
-                    LimitValue = columns[1],
-                    Result = columns[2],
-                    Sonuc = columns[3],
-                    AnalysisReportId = report.Id
-                };
-
-                _context.AnalysisItems.Add(item);
-                addedCount++;
-            }
-
-            await _context.SaveChangesAsync();
-
-            return Ok(new
-            {
-                message = "AnalysisItems CSV başarıyla aktarıldı",
-                addedCount = addedCount
-            });
-        }
-
-        [HttpPost]
-        [Consumes("application/json")]
-        public async Task<IActionResult> Create(
-       [FromBody] CreateAnalysisReportDto model)
+        public async Task<IActionResult> Details(int id)
         {
             try
             {
-                if (model == null)
-                    return BadRequest("Model boş geldi");
+                var client = CreateClient();
 
-                model.Analyses ??= new List<CreateAnalysisItemDto>();
+                var response = await client.GetAsync($"https://localhost:7194/api/AnalysisReport/GetAnalysisReport?id={id}");
 
-                var report = new AnalysisReport
+                if (!response.IsSuccessStatusCode)
                 {
-                    ReportNo = model.ReportNo,
-                    ReportDate = model.ReportDate,
-                    AnalysisType = model.AnalysisType,
-                    ProductName = model.ProductName,
-                    SamplingLocation = model.SamplingLocation,
-                    LotNo = model.LotNo,
-                    ProductionDate = model.ProductionDate,
-                    ExpiryDate = model.ExpiryDate,
-                    Sonuc = model.Sonuc,
-
-                    Analyses = new List<AnalysisItem>()
-                };
-
-                foreach (var item in model.Analyses)
-                {
-                    report.Analyses.Add(new AnalysisItem
-                    {
-                        AnalysisName = item.AnalysisName,
-                        LimitValue = item.LimitValue,
-                        Result = item.Result,
-                        Sonuc = item.Sonuc,
-                         Positive = item.Positive
-                    });
+                    TempData["Error"] = "Rapor getirilemedi";
+                    return RedirectToAction("Index");
                 }
 
-                _context.AnalysisReports.Add(report);
+                var jsonData = await response.Content.ReadAsStringAsync();
 
-                await _context.SaveChangesAsync();
+                Console.WriteLine("DETAIL JSON:");
+                Console.WriteLine(jsonData);
 
-                return Ok(new
+                var value = JsonConvert.DeserializeObject<ResultAnalysisReportDto>(jsonData);
+
+                if (value == null)
                 {
-                    message = "Kayıt başarılı"
-                });
+                    TempData["Error"] = "Rapor bulunamadı";
+                    return RedirectToAction("Index");
+                }
+
+                // 🔥 NULL PATLAMASINI ENGELLE
+                value.Analyses ??= new List<ResultAnalysisReportDto.AnalysisItemDto>();
+
+                return View(value);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    message = ex.Message,
-                    inner = ex.InnerException?.Message
-                });
+                Console.WriteLine("DETAILS ERROR:");
+                Console.WriteLine(ex.ToString());
+
+                TempData["Error"] = "Sunucuya ulaşılamadı";
+                return RedirectToAction("Index");
             }
         }
-
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteAnalysisReport(int id)
+        [HttpGet]
+        public IActionResult Create()
         {
-            var items = await _context.AnalysisItems.Where(x => x.AnalysisReportId == id).ToListAsync();
-            if (items.Any())
-            {
-                _context.AnalysisItems.RemoveRange(items);
-            }
 
-            var report = await _context.AnalysisReports.FindAsync(id);
-            if (report != null)
+            var model = new CreateAnalysisReportDto
             {
-                _context.AnalysisReports.Remove(report);
-            }
-            await _context.SaveChangesAsync();
-            return Ok();
+                Analyses = new List<CreateAnalysisItemDto>
+                {
+                    new(){ AnalysisName="Salmonella"},
+                    new(){ AnalysisName="Toplam Koliform"},
+                    new(){ AnalysisName="E.Coli"},
+                    new(){ AnalysisName="TAMB(36°C)"},
+                    new(){ AnalysisName="Enterekok"},
+                    new(){ AnalysisName="Fekal Koliform"},
+                    new(){ AnalysisName="TAMB(22°C)"},
+                    new(){ AnalysisName="E.coli O157"},
+                    new(){ AnalysisName="L.monocytogenes"},
+                    new(){ AnalysisName="Stafilokok Enterebacter"}
+                }
+            };
+
+            return View(model);
         }
 
-        [HttpPut]
-        public async Task<IActionResult> Update([FromBody] UpdateAnalysisReportDto model)
-        {
-            var report = await _context.AnalysisReports
-                .Include(x => x.Analyses)
-                .FirstOrDefaultAsync(x => x.Id == model.Id);
 
-            if (report == null)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(CreateAnalysisReportDto model)
+        {
+
+            Console.WriteLine("MVC CREATE ÇALIŞTI");
+
+            Console.WriteLine(Request.ContentType);
+
+            try
             {
-                return NotFound();
+                var client = CreateClient();
+
+                model.Analyses ??= new List<CreateAnalysisItemDto>();
+
+                var selectedAnalyses = model.Analyses
+                    .Where(x => x.Positive==true)
+                    .ToList();
+
+                var newModel = new CreateAnalysisReportDto
+                {
+                    ReportDate = model.ReportDate,
+                    ReportNo = model.ReportNo,
+                    ProductName = model.ProductName,
+                    AnalysisType = model.AnalysisType,
+                    SamplingLocation = model.SamplingLocation,
+                    ProductionDate = model.ProductionDate,
+                    ExpiryDate = model.ExpiryDate,
+                    LotNo = model.LotNo,
+                    Sonuc = model.Sonuc,
+                    Analyses = selectedAnalyses
+                };
+
+                var jsonData = JsonConvert.SerializeObject(
+                    newModel,
+                    Formatting.Indented);
+
+                Console.WriteLine("GIDEN JSON:");
+                Console.WriteLine(jsonData);
+
+                var content = new StringContent(
+                    jsonData,
+                    Encoding.UTF8,
+                    "application/json");
+
+                var response = await client.PostAsync(
+                    "https://localhost:7194/api/AnalysisReport",
+                    content);
+
+                var responseText =
+                    await response.Content.ReadAsStringAsync();
+
+                Console.WriteLine("API RESPONSE:");
+                Console.WriteLine(responseText);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    TempData["success"] = "Kayıt başarılı";
+                    return RedirectToAction("Index");
+                }
+
+                ModelState.AddModelError("", responseText);
+
+                return View(model);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex.ToString());
+
+                ModelState.AddModelError("", ex.Message);
+
+                return View(model);
+            }
+        }
+        public async Task<IActionResult> Delete(int id)
+        {
+            var client = CreateClient();
+            await client.DeleteAsync("https://localhost:7194/api/AnalysisReport?id=" + id);
+            return RedirectToAction("Index");
+        }
+
+        [HttpGet("GetAnalysisReport")]
+        public async Task<IActionResult> Update(int id)
+        {
+            var client = CreateClient();
+            var responseMessage = await client.GetAsync("https://localhost:7194/api/AnalysisReport/GetAnalysisReport?id=" + id);
+
+            if (!responseMessage.IsSuccessStatusCode)
+                return RedirectToAction("Index");
+
+            var jsonData = await responseMessage.Content.ReadAsStringAsync();
+            var value = JsonConvert.DeserializeObject<GetAnalysisReportByIdDto>(jsonData);
+
+            if (value == null)
+                return RedirectToAction("Index");
+
+            // Mevcut analizleri işaretle
+            foreach (var item in value.Analyses)
+            {
+                item.Positive = true;
             }
 
-            report.ReportNo = model.ReportNo;
-            report.ReportDate = model.ReportDate;
-            report.AnalysisType = model.AnalysisType;
-            report.ProductName = model.ProductName;
-            report.SamplingLocation = model.SamplingLocation;
-            report.LotNo = model.LotNo;
-            report.ProductionDate = model.ProductionDate;
-            report.ExpiryDate = model.ExpiryDate;
+            // Eksik varsayılan analizleri ekle
+            var defaultAnalyses = new List<string> {
+                "Salmonella", "Toplam Koliform", "E.Coli", "TAMB(36°C)",
+                "Enterekok", "Fekal Koliform", "TAMB(22°C)", "E.coli O157", "L.monocytogenes"
+            };
 
-            // Update items - simplest way is to remove and re-add for this kind of DTO
-            _context.AnalysisItems.RemoveRange(report.Analyses);
-
-            if (model.Analyses != null)
+            foreach (var name in defaultAnalyses)
             {
-                foreach (var item in model.Analyses)
+                if (!value.Analyses.Any(x => x.AnalysisName == name))
                 {
-                    report.Analyses.Add(new AnalysisItem
+                    value.Analyses.Add(new GetAnalysisReportByIdDto.AnalysisItemDto
                     {
-                        AnalysisName = item.AnalysisName,
-                        LimitValue = item.LimitValue,
-                        Result = item.Result,
-                        Sonuc = item.Sonuc,
-                         Positive = item.Positive
+                        AnalysisName = name,
+                        Positive = false,
+                        Sonuc = "Uygun"
                     });
                 }
             }
 
-            await _context.SaveChangesAsync();
-            return Ok();
-        } }
-    }
+            return View(value);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Update(UpdateAnalysisReportDto model)
+        {
+            var client = CreateClient();
+
+            // Sadece "Evet" seçilenleri gönder
+            var selectedAnalyses = model.Analyses
+                .Where(x => x.Positive == true)
+                .Select(x => new UpdateAnalysisReportDto.AnalysisItemDto
+                {
+                    AnalysisName = x.AnalysisName,
+                    LimitValue = x.LimitValue,
+                    Result = x.Result,
+                    Sonuc = x.Sonuc,
+                    Positive = true
+                })
+                .ToList();
+
+            model.Analyses = selectedAnalyses;
+
+            var jsonData = JsonConvert.SerializeObject(model);
+            StringContent stringContent = new StringContent(jsonData, Encoding.UTF8, "application/json");
+            var response = await client.PutAsync("https://localhost:7194/api/AnalysisReport", stringContent);
+
+            if (response.IsSuccessStatusCode)
+            {
+                return RedirectToAction("Index");
+            }
+
+            return View("Update", model); // Hata durumunda Update view'ına geri dön (ama model tipi farklı olabilir, dikkat)
+        }
+    } }
