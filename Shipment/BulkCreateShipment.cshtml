@@ -1,0 +1,1388 @@
+﻿@model ShipmentDto.CreateBulkShipmentDto
+
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Toplu Sevkiyat Formu";
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Tarsan Sevkiyat</title>
+
+    <!-- Scripts & Styles -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        .select2-container .select2-selection--single {
+            height: 50px !important;
+            border-radius: 12px !important;
+            border: 2px solid #f3f4f6 !important;
+            background-color: #f9fafb !important;
+            display: flex !important;
+            align-items: center !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 50px !important;
+            padding-left: 15px !important;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 50px !important;
+        }
+        .item-row:hover { background-color: #f8fafc; }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+
+    <!-- Header Section -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50">
+        <div class="max-w-[95%] mx-auto px-4 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="bg-emerald-600 p-3 rounded-xl text-white shadow-lg">
+                    <i class="bi bi-truck text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold text-slate-800">Toplu Sevkiyat Girişi</h1>
+                    <p class="text-xs text-slate-500 font-medium tracking-wide">TARSAN - SEVKİYAT & İZLENEBİLİRLİK</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full text-xs font-bold border border-emerald-100">FORM: TE-FR.03</span>
+                <a href="/Shipment/Index" class="text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="bi bi-x-circle text-2xl"></i>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-[95%] mx-auto px-4 py-8">
+        <form asp-action="BulkCreateShipment" method="post" id="bulkForm">
+            <!-- Hata Bilgilendirmesi -->
+            <div asp-validation-summary="All" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 font-semibold rounded-2xl text-sm shadow-sm hidden empty:hidden [&:not(:empty)]:block"></div>
+
+            <!-- Ana Bilgiler Kartı -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-8 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Müşteri Adı</label>
+                        <div class="relative">
+                            <i class="bi bi-building absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 z-10"></i>
+                            <select asp-for="CustomerName" id="customerSelect" class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-semibold text-slate-700" required>
+                                <option value="">Müşteri Seçiniz...</option>
+                                @if (ViewBag.Customers != null)
+                                {
+                                    foreach (var cust in (List<string>)ViewBag.Customers)
+                                    {
+                                        <option value="@cust">@cust</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Sevk Tarihi</label>
+                        <div class="relative">
+                            <i class="bi bi-calendar-check absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="date" asp-for="Date" class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-semibold text-slate-700" value="@DateTime.Now.ToString("yyyy-MM-dd")" required />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Şoför Bilgisi</label>
+                        <div class="relative">
+                            <i class="bi bi-person-badge absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <select asp-for="DriverName" id="driverSelect" class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-semibold text-slate-700" required>
+                                <option value="">Şoför Seçiniz</option>
+                                <option value="İBRAHİM" data-plate="UN210">İBRAHİM</option>
+                                <option value="ERCÜMENT" data-plate="ZN276">ERCÜMENT</option>
+                                <option value="HALİL" data-plate="UJ476">HALİL</option>
+                                <option value="MEHMET" data-plate="VP192">MEHMET</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Araç Plaka</label>
+                        <div class="relative">
+                            <i class="bi bi-truck-front absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" asp-for="NumberPlate" id="plateInput" class="w-full pl-11 pr-4 py-3.5 bg-slate-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-xl outline-none transition-all font-semibold text-slate-700" required />
+                        </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mt-6">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Hazırlayan</label>
+                        <input type="text" asp-for="PreparedBy" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl font-bold" value="KALİTE KONTROL" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">Onaylayan</label>
+                        <input type="text" asp-for="ApprovedBy" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl font-bold" value="İŞLETME MÜDÜRÜ" />
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-400 uppercase tracking-widest mb-2 ml-1">E-posta (Mail)</label>
+                        <input type="email" asp-for="Email" class="w-full px-4 py-3 bg-slate-50 border border-slate-100 rounded-xl font-bold outline-none focus:border-emerald-500 focus:bg-white" placeholder="ornek@tarsan.com.tr" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Ürün Listesi Kartı -->
+            <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50/50">
+                    <h3 class="font-bold text-slate-700 flex items-center gap-2">
+                        <i class="bi bi-list-stars text-emerald-600"></i>
+                        Sevkiyat Kalemleri
+                    </h3>
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <button type="button" onclick="startCameraHeaderScanner()" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-md shadow-amber-100/50">
+                            <i class="bi bi-camera-fill animate-pulse"></i> Kamera ile Hızlı Ekle
+                        </button>
+                        <button type="button" onclick="addRow()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-sm font-bold transition-all flex items-center gap-2 shadow-md shadow-emerald-100/50">
+                            <i class="bi bi-plus-lg"></i> Ürün Ekle
+                        </button>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-[10px] uppercase tracking-wider text-slate-400 font-black border-b border-slate-100 bg-slate-50/30">
+                                <th class="px-6 py-4">Ürün Adı</th>
+                                <th class="px-6 py-4">Parti / Lot</th>
+                                <th class="px-6 py-4 w-24">Miktar</th>
+                                <th class="px-6 py-4">Muhafaza</th>
+                                <th class="px-6 py-4 w-24">Ürün Isı</th>
+                                <th class="px-6 py-4 w-24">Araç Isı</th>
+                                <th class="px-6 py-4">SKT</th>
+                                <th class="px-6 py-4 bulk-sorumlu-col">Sorumlu</th>
+                                <th class="px-6 py-4">Durum</th>
+                                <th class="px-6 py-4 text-center">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemContainer">
+                            @if (Model.Items != null)
+                            {
+                                for (int i = 0; i < Model.Items.Count; i++)
+                                {
+                                    <tr class="item-row border-b border-slate-50 transition-colors">
+                                        <td class="px-4 py-3 min-w-[200px]">
+                                            <select name="Items[@i].ProductName" class="product-select" style="width: 100%" required>
+                                                <option value="@Model.Items[i].ProductName" selected>@Model.Items[i].ProductName</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="text" name="Items[@i].BatchNo" value="@Model.Items[i].BatchNo" class="w-full bg-slate-50 pl-2.5 pr-10 py-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs batch-input" required />
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="text" inputmode="decimal" name="Items[@i].Quantity" value="@Model.Items[i].Quantity?.ToString("F2")" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input quantity-input" required />
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <select name="Items[@i].PreservationType" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs preservation-select">
+                                                <option value="TAZE" selected="@(Model.Items[i].PreservationType == "TAZE")">TAZE</option>
+                                                <option value="DONUK" selected="@(Model.Items[i].PreservationType == "DONUK")">DONUK</option>
+                                                <option value="SOĞUTULMUŞ" selected="@(Model.Items[i].PreservationType == "SOĞUTULMUŞ")">SOĞUTULMUŞ</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="text" inputmode="decimal" name="Items[@i].ProductTemp" value="@Model.Items[i].ProductTemp?.ToString("F1")" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input" />
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="text" inputmode="decimal" name="Items[@i].VehicleTemp" value="@Model.Items[i].VehicleTemp?.ToString("F1")" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input" />
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <input type="date" name="Items[@i].ExpiryDate" value="@Model.Items[i].ExpiryDate.ToString("yyyy-MM-dd")" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs expiry-input" required />
+                                            <input type="hidden" name="Items[@i].TraceabilityBarcode" value="@Model.Items[i].TraceabilityBarcode" />
+                                        </td>
+                                        <td class="px-4 py-3 bulk-sorumlu-col @(Model.Items.Any(x => !string.IsNullOrEmpty(x.Sorumlu)) ? "" : "d-none")">
+                                            <select name="Items[@i].Sorumlu" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs sorumlu-select">
+                                                <option value="">Seç...</option>
+                                                <option value="Fırat" selected="@(Model.Items[i].Sorumlu == "Fırat")">Fırat</option>
+                                                <option value="Kadir" selected="@(Model.Items[i].Sorumlu == "Kadir")">Kadir</option>
+                                                <option value="Ahmed" selected="@(Model.Items[i].Sorumlu == "Ahmed")">Ahmed</option>
+                                                <option value="Emre" selected="@(Model.Items[i].Sorumlu == "Emre")">Emre</option>
+                                                <option value="Umut" selected="@(Model.Items[i].Sorumlu == "Umut")">Umut</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-3">
+                                            <select name="Items[@i].GeneralStatus" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs">
+                                                <option value="UYGUN" selected="@(Model.Items[i].GeneralStatus == "UYGUN")">UYGUN</option>
+                                                <option value="UYGUN DEĞİL" selected="@(Model.Items[i].GeneralStatus == "UYGUN DEĞİL")">UYGUN DEĞİL</option>
+                                            </select>
+                                        </td>
+                                        <td class="px-4 py-3 text-center">
+                                            <button type="button" onclick="removeRow(this)" class="text-slate-300 hover:text-red-500 transition-colors">
+                                                <i class="bi bi-trash3-fill"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-8 bg-slate-50/50 border-t border-slate-100 flex justify-end gap-4">
+                    <a href="/Shipment/Index" class="px-8 py-3.5 rounded-2xl font-bold text-slate-400 hover:bg-slate-100 transition-all text-sm">Vazgeç</a>
+                    <button type="submit" class="bg-slate-800 hover:bg-slate-900 text-white px-10 py-3.5 rounded-2xl font-bold transition-all shadow-xl shadow-slate-200 flex items-center gap-2">
+                        <i class="bi bi-cloud-upload-fill"></i>
+                        SEVKİYATI TAMAMLA
+                    </button>
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <!-- Row Template -->
+    <template id="rowTemplate">
+        <tr class="item-row border-b border-slate-50 transition-colors">
+            <td class="px-4 py-3 min-w-[200px]">
+                <select name="Items[index].ProductName" class="product-select" style="width: 100%" required>
+                    <option value="">Seç...</option>
+                    @if (ViewBag.AnlikStoks != null)
+                    {
+                        foreach (var p in (List<string>)ViewBag.AnlikStoks)
+                        {
+                            <option value="@p">@p</option>
+                        }
+                    }
+                </select>
+            </td>
+            <td class="px-4 py-3">
+                <div class="relative flex items-center">
+                    <input type="text" name="Items[index].BatchNo" class="w-full bg-slate-50 pl-2.5 pr-10 py-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs batch-input" placeholder="LOT" required />
+                    <button type="button" onclick="startCameraRowScanner(this)" class="absolute right-2 text-amber-600 hover:text-amber-700 p-1 bg-amber-50 rounded border border-amber-200/50 transition-colors" title="Kamera ile Oku">
+                        <i class="bi bi-camera-fill text-xs"></i>
+                    </button>
+                </div>
+            </td>
+            <td class="px-4 py-3">
+                <input type="text" inputmode="decimal" name="Items[index].Quantity" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input quantity-input" placeholder="0.00" required />
+            </td>
+            <td class="px-4 py-3">
+                <select name="Items[index].PreservationType" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs preservation-select">
+                    <option value="TAZE">TAZE</option>
+                    <option value="DONUK">DONUK</option>
+                    <option value="SOĞUTULMUŞ">SOĞUTULMUŞ</option>
+                </select>
+            </td>
+            <td class="px-4 py-3">
+                <input type="text" inputmode="decimal" name="Items[index].ProductTemp" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input" value="4.0" required />
+            </td>
+            <td class="px-4 py-3">
+                <input type="text" inputmode="decimal" name="Items[index].VehicleTemp" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs decimal-input" value="2.0" required />
+            </td>
+            <td class="px-4 py-3">
+                <input type="date" name="Items[index].ExpiryDate" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs expiry-input" required />
+                <input type="hidden" name="Items[index].TraceabilityBarcode" class="traceability-barcode-input" value="" />
+            </td>
+            <td class="px-4 py-3 bulk-sorumlu-col">
+                <select name="Items[index].Sorumlu" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs sorumlu-select">
+                    <option value="">Seç...</option>
+                    <option value="Fırat">Fırat</option>
+                    <option value="Kadir">Kadir</option>
+                    <option value="Ahmed">Ahmed</option>
+                    <option value="Emre">Emre</option>
+                    <option value="Umut">Umut</option>
+                </select>
+            </td>
+            <td class="px-4 py-3">
+                <select name="Items[index].GeneralStatus" class="w-full bg-slate-50 p-2.5 rounded-lg border border-slate-200 outline-none focus:border-emerald-500 font-bold text-xs">
+                    <option value="UYGUN">UYGUN</option>
+                    <option value="UYGUN DEĞİL">UYGUN DEĞİL</option>
+                </select>
+            </td>
+            <td class="px-4 py-3 text-center">
+                <button type="button" onclick="removeRow(this)" class="text-slate-300 hover:text-red-500 transition-colors">
+                    <i class="bi bi-trash3-fill"></i>
+                </button>
+            </td>
+        </tr>
+    </template>
+
+    <!-- KAMERA BARKOD OKUYUCU MODAL -->
+    <div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 10050 !important;">
+        <div class="modal-dialog modal-dialog-centered modal-sm sm:max-w-md">
+            <div class="modal-content border-0 rounded-2xl overflow-hidden shadow-2xl">
+                <div class="modal-header bg-emerald-600 text-white py-3 px-5">
+                    <h5 class="modal-title font-bold text-sm flex items-center" id="cameraScannerModalLabel">
+                        <i class="bi bi-camera-fill me-2 text-amber-300 animate-pulse"></i>Kamera ile Barkod Tara
+                    </h5>
+                    <button type="button" class="text-white hover:text-emerald-100 transition-colors bg-transparent border-0 fs-4 leading-none" data-bs-dismiss="modal" aria-label="Kapat">×</button>
+                </div>
+                <div class="modal-body p-4 bg-slate-50 text-center">
+                    <!-- Custom Scan Settings Toggle -->
+                    <div class="bg-white border border-slate-200/60 rounded-xl p-2.5 mb-3 flex items-center justify-between shadow-sm">
+                        <div class="text-left">
+                            <span class="font-bold text-[11px] text-slate-700 block">Kesintisiz Çoklu Tarama</span>
+                            <span class="text-[9px] text-slate-400 block">Kamera kapanmadan ardışık taramaya devam eder</span>
+                        </div>
+                        <div class="form-check form-switch p-0 m-0 flex items-center">
+                            <input class="form-check-input bg-emerald-100 cursor-pointer" type="checkbox" id="continuousScanToggle" checked style="width: 2.2rem; height: 1.1rem;">
+                        </div>
+                    </div>
+                    
+                    <!-- Scanner Viewport Area -->
+                    <div class="position-relative mx-auto rounded-xl overflow-hidden border border-slate-200 shadow-sm mb-3 bg-black" style="max-width: 320px; position: relative;">
+                        <span class="absolute top-2.5 left-2.5 px-2 py-0.5 bg-slate-900/80 text-white font-mono font-bold text-[8px] uppercase tracking-wider rounded-md z-20" style="position: absolute; top: 10px; left: 10px;">Arka Kamera</span>
+                        <div id="camera-reader" style="width: 100%; min-height: 180px;"></div>
+                        <!-- Aesthetic Guide Overlay: Shorter horizontal box suitable for barcodes -->
+                        <div class="position-absolute top-50 start-50 translate-middle" style="position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 80%; height: 42%; border: 2.5px dashed #10b981; border-radius: 10px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); z-index: 10;"></div>
+                    </div>
+
+                    <!-- Custom Scan Result Display -->
+                    <div id="scannerStatus" class="font-bold text-slate-500 text-xs tracking-wide uppercase py-1 mb-2">Kamera başlatılıyor...</div>
+
+                    <!-- Real-time scanned items list section -->
+                    <div class="border border-slate-200 rounded-xl bg-white p-3 text-left shadow-sm">
+                        <div class="flex justify-between items-center mb-2 border-b border-slate-100 pb-1.5">
+                            <span class="font-bold text-xs text-slate-700 flex items-center gap-1.5">
+                                <i class="bi bi-list-check text-emerald-600"></i> Okutulan Ürün Listesi
+                            </span>
+                            <span id="scanCountBadge" class="bg-emerald-100 text-emerald-800 font-extrabold text-[10px] px-2 py-0.5 rounded-full select-none">0 Ürün</span>
+                        </div>
+                        <div id="scannedHistoryList" class="max-h-[100px] overflow-y-auto space-y-1 pr-1 divide-y divide-slate-100/50 scrollbar-thin">
+                            <div id="noScannedPlaceholder" class="text-slate-400 text-center py-3 text-[10px] font-medium">
+                                <i class="bi bi-upc-scan text-md d-block mb-1 text-slate-300"></i>Henüz ürün taranmadı. Kesintisiz çoklu taramada okutulan ürünleri buradan canlı izleyebilirsiniz.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-slate-100 border-t border-slate-200/50 py-2.5 px-5 flex justify-between items-center">
+                    <button type="button" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-gray-700 font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-sm" data-bs-dismiss="modal">Kapat / Düzenle</button>
+                    <button type="button" onclick="submitFormFromScanner()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-md shadow-emerald-100/50 flex items-center gap-1.5">
+                        <i class="bi bi-cloud-upload-fill"></i> KAYDET VE SEVK ET
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- External Assets and Scanner libraries -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap-grid.min.css" integrity="sha256-wAIsXyVvT98Yv86mYxSIsA/0vqyvL0gRHY1DsnlD8f8=" crossorigin="anonymous">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+    <script>
+        let rowIndex = 0;
+        let html5QrcodeScanner = null;
+        let scannerTargetMode = 'new_row'; // 'row' or 'new_row'
+        let activeScanRow = null;
+
+        function addRow() {
+            const template = document.getElementById('rowTemplate').innerHTML;
+            const content = template.replace(/index/g, rowIndex);
+            document.getElementById('itemContainer').insertAdjacentHTML('beforeend', content);
+            
+            // Initialize Select2 for the new row
+            const lastRow = $('#itemContainer tr:last-child');
+            lastRow.find('.product-select').select2({
+                placeholder: "Ürün Seçiniz"
+            });
+            
+            rowIndex++;
+        }
+
+        function checkBulkSorumluVisibility() {
+            let hasDoner = false;
+            // Iterate all rows to see if any has Döner selected
+            $('#itemContainer tr').each(function() {
+                let pName = ($(this).find('.product-select').val() || "").toUpperCase();
+                if (pName.indexOf("DÖNER") !== -1 || pName.indexOf("DONER") !== -1) {
+                    hasDoner = true;
+                }
+            });
+
+            if (hasDoner) {
+                $('.bulk-sorumlu-col').removeClass('d-none');
+            } else {
+                $('.bulk-sorumlu-col').addClass('d-none');
+                $('.sorumlu-select').val(''); // Clear selection
+            }
+        }
+
+        function removeRow(btn) {
+            $(btn).closest('tr').fadeOut(200, function() { 
+                $(this).remove(); 
+                checkBulkSorumluVisibility();
+            });
+        }
+
+        function startCameraHeaderScanner() {
+            scannerTargetMode = 'new_row';
+            activeScanRow = null;
+            openScannerModal();
+        }
+
+        function startCameraRowScanner(btn) {
+            scannerTargetMode = 'row';
+            activeScanRow = $(btn).closest('tr');
+            openScannerModal();
+        }
+
+        let scannedSessionItems = [];
+
+        function updateScannedSessionUI() {
+            const listEl = document.getElementById('scannedHistoryList');
+            const badgeEl = document.getElementById('scanCountBadge');
+            if (!listEl || !badgeEl) return;
+            
+            if (scannedSessionItems.length === 0) {
+                listEl.innerHTML = `
+                    <div id="noScannedPlaceholder" class="text-slate-400 text-center py-4 text-[11px] font-medium">
+                        <i class="bi bi-upc-scan text-lg d-block mb-1 text-slate-300"></i>Henüz ürün taranmadı. Kesintisiz çoklu tarama modunda eklenen ürünlerinizi buradan canlı görebilirsiniz.
+                    </div>
+                `;
+                badgeEl.innerText = "0 Ürün";
+                return;
+            }
+
+            badgeEl.innerText = `${scannedSessionItems.length} Ürün`;
+            
+            let htmlStr = "";
+            for (let i = scannedSessionItems.length - 1; i >= 0; i--) {
+                const item = scannedSessionItems[i];
+                htmlStr += `
+                    <div class="flex items-center justify-between py-2 text-xs border-b border-slate-50 last:border-0 hover:bg-slate-50/80 px-2 rounded-lg transition-all">
+                        <div class="text-left flex-1 min-w-0 pr-2">
+                            <div class="flex items-center gap-1.5 col">
+                                <span class="font-bold text-slate-800 font-mono tracking-wide">${item.lot}</span>
+                                <span class="bg-emerald-100 text-emerald-900 font-bold px-1.5 py-0.5 rounded text-[9px]">${i + 1}</span>
+                            </div>
+                            <span class="text-slate-500 text-[10.5px] block truncate font-semibold mt-0.5">${item.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <span class="font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200/50 px-2.5 py-1 rounded-lg text-[10.5px] shadow-sm select-none">
+                                ${item.qty} ${item.qty.toString().includes('kg') || isNaN(item.qty) ? '' : 'kg'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }
+            listEl.innerHTML = htmlStr;
+        }
+
+        function addScannedItemToModalList(lot, productName, quantity) {
+            if (!lot) return;
+            let cleanLot = lot.trim();
+            let cleanQty = quantity ? quantity.toString().trim() : "0.00";
+            let cleanName = productName ? productName.trim() : "Detaylar aranıyor...";
+
+            let existingIdx = scannedSessionItems.findIndex(x => x.lot === cleanLot);
+            if (existingIdx !== -1) {
+                scannedSessionItems[existingIdx].name = cleanName;
+                scannedSessionItems[existingIdx].qty = cleanQty;
+            } else {
+                scannedSessionItems.push({
+                    lot: cleanLot,
+                    name: cleanName,
+                    qty: cleanQty
+                });
+            }
+            updateScannedSessionUI();
+        }
+
+        async function submitFormFromScanner() {
+            try {
+                const statusEl = $("#scannerStatus");
+                statusEl.html(`<span class='text-emerald-700 font-bold bg-white/70 px-2.5 py-1.5 rounded-xl shadow-xs border border-emerald-100'><i class='bi bi-hourglass-split animate-spin me-1'></i> Kamera Kapatılıyor & Kaydediliyor...</span>`);
+                
+                // Await complete camera thread release to prevent device lockups before postback
+                await stopCameraScanner();
+                
+                let camModalEl = document.getElementById('cameraScannerModal');
+                let inst = bootstrap.Modal.getInstance(camModalEl);
+                if (inst) {
+                    inst.hide();
+                }
+            } catch (e) {
+                console.warn("Soft camera exception during finalization:", e);
+                finalizeAndClose();
+            }
+
+            setTimeout(() => {
+                const form = document.getElementById('bulkForm');
+                if (!form.checkValidity()) {
+                    form.reportValidity();
+                } else {
+                    $('#bulkForm').submit();
+                }
+            }, 300);
+        }
+
+        function openScannerModal() {
+            scannedSessionItems = [];
+            updateScannedSessionUI();
+            let camModal = new bootstrap.Modal(document.getElementById('cameraScannerModal'));
+            camModal.show();
+            $("#scannerStatus").html("<span class='text-slate-500'><i class='bi bi-hourglass-split text-emerald-600 animate-spin me-1'></i> Kamera izinleri sorgulanıyor...</span>");
+
+            setTimeout(() => {
+                try {
+                    if (!html5QrcodeScanner) {
+                        html5QrcodeScanner = new Html5Qrcode("camera-reader");
+                    }
+
+                    const config = { 
+                        fps: 22, 
+                        qrbox: function(width, height) {
+                            let sideWidth = width * 0.85;
+                            let sideHeight = height * 0.42;
+                            return { width: sideWidth, height: sideHeight }; // flat horizontal rectangle perfectly matches barcode aspect ratio
+                        },
+                        aspectRatio: 1.7777778 
+                    };
+
+                    Html5Qrcode.getCameras().then(cameras => {
+                        if (cameras && cameras.length > 0) {
+                            let selectedCameraId = cameras[0].id;
+                            for (let i = 0; i < cameras.length; i++) {
+                                let label = (cameras[i].label || "").toLowerCase();
+                                if (label.indexOf("back") !== -1 || 
+                                    label.indexOf("rear") !== -1 || 
+                                    label.indexOf("arka") !== -1 || 
+                                    label.indexOf("environment") !== -1) {
+                                    selectedCameraId = cameras[i].id;
+                                    break;
+                                }
+                            }
+
+                            html5QrcodeScanner.start(
+                                selectedCameraId, 
+                                config,
+                                (decodedText, decodedResult) => {
+                                    onScanSuccess(decodedText);
+                                },
+                                (errorMessage) => {
+                                    // Silent scan frame tick monitor
+                                }
+                            ).then(() => {
+                                $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Kamera aktif. Tarama yapılıyor...</span>");
+                            }).catch(err => {
+                                console.warn("Failed starting rear camera by ID, trying general fallback:", err);
+                                tryFacingModeEnvironment(config);
+                            });
+                        } else {
+                            tryFacingModeEnvironment(config);
+                        }
+                    }).catch(err => {
+                        console.warn("getCameras failed, trying device environment fallback directly:", err);
+                        tryFacingModeEnvironment(config);
+                    });
+
+                } catch(e) {
+                    console.error("Scanner exception: ", e);
+                    $("#scannerStatus").html("<span class='text-red-600 fw-bold'><i class='bi bi-exclamation-triangle-fill me-1'></i> Tarayıcı başlatılamadı.</span>");
+                }
+            }, 500);
+        }
+
+        function tryFacingModeEnvironment(config) {
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, 
+                config,
+                (decodedText, decodedResult) => {
+                    onScanSuccess(decodedText);
+                },
+                (errorMessage) => {}
+            ).then(() => {
+                $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Arka kamera aktif. Tarama yapılıyor...</span>");
+            }).catch(err => {
+                console.error("Environment facingMode fail, trying user context:", err);
+                html5QrcodeScanner.start(
+                    { facingMode: "user" },
+                    config,
+                    (decodedText, decodedResult) => {
+                        onScanSuccess(decodedText);
+                    },
+                    (errorMessage) => {}
+                ).then(() => {
+                    $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Ön kamera aktif. Tarama yapılıyor...</span>");
+                }).catch(lastErr => {
+                    console.error("All camera activations failed: ", lastErr);
+                    $("#scannerStatus").html(`
+                        <span class='text-red-500 d-block fw-bold py-2'><i class='bi bi-exclamation-triangle-fill text-red-500 me-1'></i> Kamera Başlatılamadı!</span>
+                        <div class='text-start text-xs text-slate-600 bg-white border border-amber-300 p-4 rounded-xl shadow-sm'>
+                            <h6 class='font-bold text-amber-600 text-[11px] uppercase tracking-wider mb-2 flex items-center'><i class='bi bi-shield-lock-fill me-1'></i>Güvenli Bağlantı Gerekli:</h6>
+                            <p class='mb-2' style='line-height:1.4;'>Kamera erişimi için tarayıcı tam ekran güvenlik izni istiyor olabilir. <b>Sorunsuz tarama için:</b></p>
+                            <ol class='ps-3 mb-2' style='line-height:1.4;'>
+                                <li class='mb-1'><b>Yeni Sekmede Aç düğmesine</b> tıklayarak sayfayı tam ekran açın.</li>
+                                <li class='mb-1'>Aşağıdaki canlı paylaşım URL'ini doğrudan telefonunuzun internet tarayıcısına yazarak kamerayı kullanabilirsiniz:</li>
+                            </ol>
+                            <hr class='my-2 border-slate-100'>
+                            <div>
+                                <span class='d-block text-slate-400 font-semibold text-[10px] uppercase tracking-wider'>Canlı Sevkiyat Bağlantısı:</span>
+                                <a href='https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Shipment/BulkCreateShipment' target='_blank' class='text-emerald-600 font-bold text-break d-block mt-0.5' style='font-size: 0.75rem;'>
+                                    https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Shipment/BulkCreateShipment <i class='bi bi-box-arrow-up-right small'></i>
+                                </a>
+                            </div>
+                        </div>
+                    `);
+                });
+            });
+        }
+
+        function stopCameraScanner() {
+            return new Promise((resolve) => {
+                if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                    html5QrcodeScanner.stop().then(() => {
+                        console.log("Kamera durduruldu.");
+                        resolve(true);
+                    }).catch(err => {
+                        console.error("Kamera durdurulurken hata: ", err);
+                        resolve(false);
+                    });
+                } else {
+                    resolve(true);
+                }
+            });
+        }
+
+        function finalizeAndClose() {
+            try {
+                let camModalEl = document.getElementById('cameraScannerModal');
+                let inst = bootstrap.Modal.getInstance(camModalEl);
+                if (inst) {
+                    inst.hide();
+                }
+            } catch(e) {}
+        }
+
+        // Synthesize a beautiful success chime / tone
+        function playSuccessBeep() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc1 = audioCtx.createOscillator();
+                const osc2 = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                
+                osc1.type = 'sine';
+                osc1.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 note
+                osc1.connect(gainNode);
+                
+                osc2.type = 'sine';
+                osc2.frequency.setValueAtTime(1320, audioCtx.currentTime + 0.08); // E6 note
+                osc2.connect(gainNode);
+                
+                gainNode.connect(audioCtx.destination);
+                
+                osc1.start();
+                osc1.stop(audioCtx.currentTime + 0.15);
+                
+                osc2.start(audioCtx.currentTime + 0.08);
+                osc2.stop(audioCtx.currentTime + 0.25);
+            } catch (e) {
+                console.warn("Success audio synthesis failed:", e);
+            }
+        }
+
+        // Synthesize a buzzer warning tone for duplicate or error scans
+        function playWarningBeep() {
+            try {
+                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+                
+                osc.type = 'sawtooth'; // aggressive buzzer-like sound
+                osc.frequency.setValueAtTime(160, audioCtx.currentTime); // Low pitch error sound
+                osc.frequency.linearRampToValueAtTime(110, audioCtx.currentTime + 0.35); // descending pitch
+                
+                gainNode.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                
+                osc.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.4);
+            } catch (e) {
+                console.warn("Warning audio synthesis failed:", e);
+            }
+        }
+
+        // Pronounce vocal notifications in Turkish for hands-free workflow feedback
+        function speakText(text) {
+            try {
+                if ('speechSynthesis' in window) {
+                    window.speechSynthesis.cancel(); // Clears any current queued speech
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    utterance.lang = 'tr-TR';
+                    utterance.volume = 1.0;
+                    utterance.rate = 1.2; // Pronounce fast and crisp for workspace productivity
+                    utterance.pitch = 1.0;
+                    window.speechSynthesis.speak(utterance);
+                }
+            } catch (e) {
+                console.warn("Speech synthesis blocked or not ready:", e);
+            }
+        }
+
+        // Kept for backward references compatibility
+        function playBeep() {
+            playSuccessBeep();
+        }
+
+        // Dynamic multi-level duplicate prevention validator
+        function isLotAlreadyAdded(lotNo, $currentActiveRowOnly) {
+            if (!lotNo) return false;
+            let cleanToCheck = lotNo.trim().toUpperCase();
+            
+            let existsOnScreen = false;
+            $('.batch-input').each(function() {
+                // If actively scanning to overwrite/fill a single targeted row, skip checking itself
+                if ($currentActiveRowOnly && $currentActiveRowOnly.length > 0 && $(this).closest('tr').is($currentActiveRowOnly)) {
+                    return; // continue
+                }
+                
+                let val = $(this).val();
+                if (val) {
+                    let cleanVal = val.trim().toUpperCase();
+                    if (cleanVal === cleanToCheck) {
+                        existsOnScreen = true;
+                        return false;
+                    }
+                    // Normalize PRC-00000 vs PRC-0000 zero alignments to prevent cross-contamination
+                    let vNormal = cleanVal.replace("PRC-00000", "PRC").replace("PRC-0000", "PRC");
+                    let cNormal = cleanToCheck.replace("PRC-00000", "PRC").replace("PRC-0000", "PRC");
+                    if (vNormal === cNormal && (cleanVal.startsWith("PRC") || cleanVal.startsWith("LOT"))) {
+                        existsOnScreen = true;
+                        return false;
+                    }
+                }
+            });
+
+            if (existsOnScreen) return true;
+
+            // Review temporary cache accumulated in the ongoing scanner session
+            let existsInSession = scannedSessionItems.some(item => {
+                let cleanItemLot = item.lot.trim().toUpperCase();
+                if (cleanItemLot === cleanToCheck) return true;
+                let vNormal = cleanItemLot.replace("PRC-00000", "PRC").replace("PRC-0000", "PRC");
+                let cNormal = cleanToCheck.replace("PRC-00000", "PRC").replace("PRC-0000", "PRC");
+                if (vNormal === cNormal && (cleanItemLot.startsWith("PRC") || cleanItemLot.startsWith("LOT"))) return true;
+                return false;
+            });
+
+            return existsInSession;
+        }
+
+        async function fetchAndFillRowDetails(barcode, $row) {
+            console.log("fetchAndFillRowDetails called for:", barcode);
+            if (!barcode) return;
+            let cleanLot = barcode.trim();
+            if (cleanLot.startsWith("LOT:")) {
+                cleanLot = cleanLot.split(';')[0].replace('LOT:', '').trim();
+            }
+
+            // High-Level State Status updates for user feedback inside modal (especially for continuous scan support!)
+            const statusEl = $("#scannerStatus");
+            const originalStatusText = statusEl.html();
+            statusEl.html(`<span class='text-amber-600 font-bold'><i class='bi bi-hourglass-split animate-spin me-1'></i> [${cleanLot}] Detayları getiriliyor...</span>`);
+
+            async function tryFetchProduct(lot) {
+                try {
+                    // Try exact relative endpoints (container and SSL safe)
+                    let response = await fetch(`/api/Label/barcode/${encodeURIComponent(lot)}`);
+                    console.log("Fetch response for:", lot, response);
+                    if (!response.ok) {
+                        response = await fetch(`/api/LabelMvc/barcode/${encodeURIComponent(lot)}`);
+                    }
+                    if (!response.ok) {
+                        // Try old warehouse endpoint as a backup
+                        response = await fetch(`/Warehouse/GetProductByBarcode?barcode=${encodeURIComponent(lot)}`);
+                    }
+                    if (!response.ok) {
+                        // Try fallback on-premise local dev API endpoints
+                        response = await fetch(`https://localhost:7194/api/Label/barcode/${encodeURIComponent(lot)}`);
+                    }
+                    if (!response.ok) {
+                        response = await fetch(`https://192.168.13.177:7194/api/Label/barcode/${encodeURIComponent(lot)}`);
+                    }
+
+                    if (response.ok) {
+                        const data = await response.json();
+                        console.log("Data fetched for:", lot, data);
+                        if (data) return data;
+                    }
+                } catch (e) {
+                    console.warn(`Fetch failed for barcode: ${lot}`, e);
+                }
+                return null;
+            }
+
+            // 1. Try with the exact scanned barcode (Zero-safe!)
+            let data = await tryFetchProduct(cleanLot);
+
+            // 2. Fallback: If not found and starts with PRC-00000 (5 zeros), try PRC-0000 (4 zeros)
+            if (!data && cleanLot.startsWith("PRC-00000")) {
+                let fallbackLot = cleanLot.replace("PRC-00000", "PRC-0000");
+                data = await tryFetchProduct(fallbackLot);
+                if (data) {
+                    console.log(`Fallback conversion (PRC-00000 -> PRC-0000) succeeded! Using lot: ${fallbackLot}`);
+                    $row.find('.batch-input').val(fallbackLot);
+                    cleanLot = fallbackLot;
+                }
+            }
+
+            // 3. Fallback: If not found and starts with PRC-0000 (4 zeros), try PRC-00000 (5 zeros)
+            if (!data && cleanLot.startsWith("PRC-0000") && !cleanLot.startsWith("PRC-00000")) {
+                let fallbackLot = cleanLot.replace("PRC-0000", "PRC-00000");
+                data = await tryFetchProduct(fallbackLot);
+                if (data) {
+                    console.log(`Fallback conversion (PRC-0000 -> PRC-00000) succeeded! Using lot: ${fallbackLot}`);
+                    $row.find('.batch-input').val(fallbackLot);
+                    cleanLot = fallbackLot;
+                }
+            }
+
+            if (data) {
+                console.log("Product found details:", data);
+                console.log("Full data object:", data);
+                console.log("Temperature value (data.sicaklik):", data.sicaklik);
+                console.log("Temperature value (data.Sicaklik):", data.Sicaklik);
+                statusEl.html(`<span class='text-emerald-700 fw-bold bg-emerald-50 px-2 py-1 rounded border border-emerald-200/50'><i class='bi bi-check-circle-fill me-1'></i> [${cleanLot}] Aktarıldı</span>`);
+                setTimeout(() => { if (html5QrcodeScanner && html5QrcodeScanner.isScanning) { statusEl.html(originalStatusText); } }, 2000);
+
+                // Populate TraceabilityBarcode
+                $row.find('.traceability-barcode-input').val(cleanLot);
+
+                // Populate Product Name
+                let pName = data.productName || data.productname || data.ProductName || data.stockName || data.stockname || data.StockName;
+                if (pName) {
+                    const selectEl = $row.find('.product-select');
+                    if (selectEl.find("option[value='" + pName + "']").length === 0) {
+                        let newOpt = new Option(pName, pName, true, true);
+                        selectEl.append(newOpt).trigger('change');
+                    } else {
+                        selectEl.val(pName).trigger('change');
+                    }
+                }
+
+                // Populate Quantity
+                let qty = data.quantity || data.Quantity || data.karkasAgirlik || data.KarkasAgirlik || data.amount || data.Amount;
+                if (qty) {
+                    $row.find('.quantity-input').val(qty);
+                }
+
+                // Populate Temperature
+                let temp = data.sicaklik || data.Sicaklik;
+                let muhafaza = data.muhafazaDurumu || data.MuhafazaDurumu || data.muhafaza || data.Muhafaza;
+                
+                console.log("Debug Temp:", temp, "Muhafaza:", muhafaza);
+
+                if ((temp === null || temp === undefined || temp === "") && muhafaza) {
+                    let m = muhafaza.toString().toLowerCase();
+                    console.log("Checking muhafaza:", m);
+                    if (m.indexOf('donuk') !== -1) {
+                        temp = -10;
+                    } else if (m.indexOf('taze') !== -1 || m.indexOf('soğutulmuş') !== -1 || m.indexOf('sogutulmus') !== -1) {
+                        temp = 4;
+                    }
+                }
+
+                if (temp !== null && temp !== undefined && temp !== "") {
+                    $row.find("[name*='ProductTemp']").val(temp);
+                }
+
+                // Add to modal scanned history!
+                addScannedItemToModalList(cleanLot, pName || "Tanımsız Ürün", qty || "0.00");
+
+                // Populate Expiry Date (skt)
+                let exp = data.expiryDate || data.expirydate || data.ExpiryDate;
+                if (exp) {
+                    let dateObj = new Date(exp);
+                    if (!isNaN(dateObj.getTime())) {
+                        let year = dateObj.getFullYear();
+                        let month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                        let day = String(dateObj.getDate()).padStart(2, '0');
+                        let formattedStr = `${year}-${month}-${day}`;
+                        $row.find('.expiry-input').val(formattedStr);
+                    } else {
+                        let match = exp.match(/^\d{4}-\d{2}-\d{2}/);
+                        if (match) {
+                            $row.find('.expiry-input').val(match[0]);
+                        }
+                    }
+                }
+
+                // Populate Sorumlu
+                console.log("Populating Sorumlu, data:", data);
+                let sorumlu = data.sorumlu || data.Sorumlu;
+                if (sorumlu) {
+                    $row.find('.sorumlu-select').val(sorumlu).trigger('change');
+                }
+
+                // Populate Preservation Type
+                console.log("Populating Preservation, data:", data);
+                let pres = data.muhafazaDurumu || data.MuhafazaDurumu || data.storageLocation || data.storagelocation || data.StorageLocation || data.preservationType || data.PreservationType;
+                if (pres) {
+                    let cleanPres = pres.toUpperCase().trim();
+                    const presSelect = $row.find('.preservation-select');
+                    if (cleanPres.indexOf('TAZE') !== -1 || cleanPres.indexOf('SOĞUTULMUŞ') !== -1) {
+                        presSelect.val('TAZE').trigger('change');
+                    } else if (cleanPres.indexOf('DONUK') !== -1) {
+                        presSelect.val('DONUK').trigger('change');
+                    }
+                }
+            } else {
+                console.warn(`No product found in API for lot: ${cleanLot}`);
+                statusEl.html(`<span class='text-rose-600 fw-bold animate-pulse'><i class='bi bi-exclamation-triangle-fill me-1'></i> [${cleanLot}] Lot no bulunmadı!</span>`);
+                setTimeout(() => { if (html5QrcodeScanner && html5QrcodeScanner.isScanning) { statusEl.html(originalStatusText); } }, 4000);
+
+                speakWarning("Lot no bulunmadı!");
+                alert("⚠️ Hata: [" + cleanLot + "] Lot no bulunmadı!");
+
+                // Avoid adding empty rows if not found in camera mode
+                if (typeof scannerTargetMode !== 'undefined' && scannerTargetMode === 'new_row') {
+                    $row.remove();
+                } else {
+                    $row.find('.batch-input').val('');
+                }
+            }
+        }
+
+        function fillRowDataFromParts(parts, $row) {
+            let cleanLot = parts[2].trim();
+            if (cleanLot.startsWith("LOT:")) {
+                cleanLot = cleanLot.split(';')[0].replace('LOT:', '').trim();
+            }
+            $row.find('.batch-input').val(cleanLot);
+            $row.find('.traceability-barcode-input').val(cleanLot);
+
+            // Product Name
+            if (parts.length >= 2 && parts[1]) {
+                let pName = parts[1].trim();
+                const selectEl = $row.find('.product-select');
+                if (selectEl.find("option[value='" + pName + "']").length === 0) {
+                    let newOpt = new Option(pName, pName, true, true);
+                    selectEl.append(newOpt).trigger('change');
+                } else {
+                    selectEl.val(pName).trigger('change');
+                }
+            }
+
+            // Quantity (Miktar)
+            if (parts.length >= 4 && parts[3]) {
+                let qty = parts[3].trim().replace(',', '.');
+                $row.find('.quantity-input').val(qty);
+            }
+
+            // Expiry Date (skt)
+            if (parts.length >= 5 && parts[4]) {
+                let expiry = parts[4].trim();
+                let formattedDate = "";
+                let dotParts = expiry.split('.');
+                let slashParts = expiry.split('/');
+                let dashParts = expiry.split('-');
+                if (dotParts.length === 3) {
+                    formattedDate = dotParts[0].length === 4 ? `${dotParts[0]}-${dotParts[1].padStart(2, '0')}-${dotParts[2].padStart(2, '0')}` : `${dotParts[2]}-${dotParts[1].padStart(2, '0')}-${dotParts[0].padStart(2, '0')}`;
+                } else if (slashParts.length === 3) {
+                    formattedDate = slashParts[0].length === 4 ? `${slashParts[0]}-${slashParts[1].padStart(2, '0')}-${slashParts[2].padStart(2, '0')}` : `${slashParts[2]}-${slashParts[1].padStart(2, '0')}-${slashParts[0].padStart(2, '0')}`;
+                } else if (dashParts.length === 3) {
+                    formattedDate = dashParts[0].length === 4 ? `${dashParts[0]}-${dashParts[1].padStart(2, '0')}-${dashParts[2].padStart(2, '0')}` : `${dashParts[2]}-${dashParts[1].padStart(2, '0')}-${dashParts[0].padStart(2, '0')}`;
+                }
+                if (formattedDate) {
+                    $row.find('.expiry-input').val(formattedDate);
+                } else {
+                    $row.find('.expiry-input').val(expiry);
+                }
+            }
+
+            // Preservation Type
+            if (parts.length >= 7 && parts[6]) {
+                let pres = parts[6].toUpperCase().trim();
+                const presSelect = $row.find('.preservation-select');
+                if (pres.indexOf('TAZE') !== -1 || pres.indexOf('SOĞUTULMUŞ') !== -1) {
+                    presSelect.val('TAZE').trigger('change');
+                } else if (pres.indexOf('DONUK') !== -1) {
+                    presSelect.val('DONUK').trigger('change');
+                }
+            }
+        }
+
+        // Global Event listener for change of BatchNo (Lot) input field to trigger database load
+        $(document).on('change', '.batch-input', async function () {
+            const lotNo = $(this).val().trim();
+            if (!lotNo) return;
+            const row = $(this).closest('tr');
+            await fetchAndFillRowDetails(lotNo, row);
+        });
+
+        // Throttle variables to prevent dual consecutive frame reading conflicts (very common in camera frames)
+        let lastScannedBarcode = "";
+        let lastScannedTime = 0;
+
+        function onScanSuccess(decodedText) {
+            let rawVal = decodedText.trim();
+            if (!rawVal) return;
+
+            let now = Date.now();
+            if (rawVal === lastScannedBarcode && (now - lastScannedTime) < 2200) {
+                // Ignore rapid duplicates of the same code within 2.2 seconds
+                return;
+            }
+
+            // Extract exact LOT code to perform duplication lookup
+            let lotToCheck = rawVal;
+            if (lotToCheck.indexOf('|') !== -1) {
+                let parts = lotToCheck.split('|');
+                if (parts.length >= 3) {
+                    lotToCheck = parts[2].trim();
+                }
+            }
+            if (lotToCheck.startsWith("LOT:")) {
+                lotToCheck = lotToCheck.split(';')[0].replace('LOT:', '').trim();
+            }
+
+            // VERIFY DUPLICATIONS
+            let targetActiveRow = (scannerTargetMode === 'row') ? activeScanRow : null;
+            if (isLotAlreadyAdded(lotToCheck, targetActiveRow)) {
+                console.warn(`Duplicate scan blocked for lot: ${lotToCheck}`);
+                
+                // Visual warning
+                $("#scannerStatus").html(`<span class='text-rose-600 font-extrabold bg-rose-50 border border-rose-200 px-2.5 py-1 rounded shadow-xs animate-pulse'><i class='bi bi-exclamation-triangle-fill me-1'></i> Mükerrer: [${lotToCheck}] zaten ekli!</span>`);
+
+                // Double buzz error sound + vocal announcement
+                playWarningBeep();
+                speakText("Mükerrer barkod.");
+
+                if (navigator.vibrate) {
+                    navigator.vibrate([100, 80, 100]); // double tactical vibration
+                }
+
+                // Throttle updates
+                lastScannedBarcode = rawVal;
+                lastScannedTime = now;
+                return;
+            }
+
+            // Update throttle trace
+            lastScannedBarcode = rawVal;
+            lastScannedTime = now;
+
+            // Audio + Vibe confirmations of valid scan
+            playSuccessBeep();
+            speakText("Okundu.");
+
+            if (navigator.vibrate) {
+                navigator.vibrate(120);
+            }
+
+            let lotNo = rawVal;
+            let $targetRow;
+            if (scannerTargetMode === 'row') {
+                $targetRow = activeScanRow;
+            } else {
+                // 'new_row' mode: check if the last row's batch number is empty so we can re-use it
+                let lastRow = $('#itemContainer tr:last-child');
+                let lastRowBatch = lastRow && lastRow.length > 0 ? lastRow.find('.batch-input').val() : null;
+                if (lastRow && lastRow.length > 0 && (!lastRowBatch || lastRowBatch.trim() === '')) {
+                    $targetRow = lastRow;
+                } else {
+                    addRow();
+                    $targetRow = $('#itemContainer tr:last-child');
+                }
+            }
+
+            let parsedFromPipe = false;
+
+            if (rawVal.indexOf('|') !== -1) {
+                let parts = rawVal.split('|');
+                if (parts.length >= 3) {
+                    parsedFromPipe = true;
+                    fillRowDataFromParts(parts, $targetRow);
+                    // Explicitly run details fill API call on the parsed exact lot code
+                    let exactLot = parts[2].trim();
+                    if (exactLot.startsWith("LOT:")) {
+                        exactLot = exactLot.split(';')[0].replace('LOT:', '').trim();
+                    }
+                    fetchAndFillRowDetails(exactLot, $targetRow);
+                }
+            }
+
+            if (!parsedFromPipe) {
+                if (lotNo.startsWith("LOT:")) {
+                    lotNo = lotNo.split(';')[0].replace('LOT:', '').trim();
+                }
+                const lotInput = $targetRow.find('.batch-input');
+                lotInput.val(lotNo);
+                
+                // Trigger change event to fire the event stream and database lookup
+                lotInput.trigger('change');
+            }
+
+            // continuous modes check
+            const continuousToggle = document.getElementById('continuousScanToggle');
+            const isContinuous = (continuousToggle && continuousToggle.checked && scannerTargetMode === 'new_row');
+
+            if (isContinuous) {
+                // Keep the scanner open for sequential/continuous addition
+                $("#scannerStatus").html(`<span class='text-emerald-700 fw-bold'><i class='bi bi-check-circle-fill text-emerald-600 animate-pulse me-1'></i> Okundu! [${lotNo}] listeye eklendi. can taranabilir...</span>`);
+                
+                // Add next empty row in background after a subtle delay so we are ready for next scan
+                setTimeout(() => {
+                    let lastRow = $('#itemContainer tr:last-child');
+                    let lastRowBatch = lastRow && lastRow.length > 0 ? lastRow.find('.batch-input').val() : null;
+                    if (lastRowBatch && lastRowBatch.trim() !== '') {
+                        addRow();
+                    }
+                    if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                        $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Arka kamera aktif. Sıradaki taramayı yapın...</span>");
+                    }
+                }, 1600);
+            } else {
+                // Single scan or row targeted scanning modally: Safely shutdown and close
+                if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                    html5QrcodeScanner.stop().then(() => {
+                        console.log("Kamera durduruldu.");
+                        finalizeAndClose();
+                    }).catch(err => {
+                        console.error("Kamera durdurulamadı: ", err);
+                        finalizeAndClose();
+                    });
+                } else {
+                    finalizeAndClose();
+                }
+            }
+        }
+
+        $(document).ready(function() {
+            // Automatically stop and clean camera stream when modal starts hiding
+            $('#cameraScannerModal').on('hide.bs.modal', function () {
+                console.log("Modal starts hiding. Triggering camera shutdown...");
+                stopCameraScanner();
+            });
+
+            $('#customerSelect').select2({
+                placeholder: "Müşteri Seçiniz",
+                width: '100%'
+            });
+
+            $('.product-select').select2({
+                placeholder: "Ürün Seçiniz"
+            });
+            checkBulkSorumluVisibility();
+
+            $('#driverSelect').on('change', function () {
+                const plate = $(this).find(':selected').attr('data-plate');
+                console.log("Selected driver:", $(this).val(), "Plate found:", plate);
+                $('#plateInput').val(plate || '').trigger('change');
+            }).trigger('change');
+
+            const urlParams = new URLSearchParams(window.location.search);
+            // Redundant populateLots logic removed as items are now rendered server-side
+
+            let rowIndex = @(Model.Items?.Count ?? 0); // Initialize with server-rendered count
+
+            const stockListFromView = @Html.Raw(ViewBag.StocksJson ?? "[]");
+
+            function calculateRowExpiry($row) {
+                const pName = $row.find('.product-select').val() || "";
+                if (!pName) return;
+
+                const selectedStock = stockListFromView.find(s => (s.StockName || s.stockName || "").toLowerCase() === pName.toLowerCase());
+                if (!selectedStock) return;
+
+                const rawGrup = (selectedStock.Grup || selectedStock.grup || "").toUpperCase();
+                const normalizedGrup = rawGrup
+                    .replace(/İ/g, 'I')
+                    .replace(/ı/g, 'I')
+                    .replace(/Ş/g, 'S')
+                    .replace(/Ğ/g, 'G')
+                    .replace(/Ü/g, 'U')
+                    .replace(/Ö/g, 'O')
+                    .replace(/Ç/g, 'C')
+                    .trim();
+
+                const isMamulOrYarimamul = normalizedGrup.includes("MAMUL") || 
+                                           normalizedGrup.includes("YARI") || 
+                                           normalizedGrup.includes("YARIMAMUL");
+
+                if (isMamulOrYarimamul) {
+                    const preservationVal = $row.find('.preservation-select').val() || "TAZE";
+                    const refDate = new Date();
+
+                    if (preservationVal.indexOf("DONUK") !== -1) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setMonth(refDate.getMonth() + 6);
+                        $row.find('.expiry-input').val(futureDate.toISOString().substring(0, 10));
+                    } else if (preservationVal.indexOf("TAZE") !== -1 || preservationVal.indexOf("SOĞUTULMUŞ") !== -1 || preservationVal.indexOf("SOGUTULMUS") !== -1) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setDate(refDate.getDate() + 7);
+                        $row.find('.expiry-input').val(futureDate.toISOString().substring(0, 10));
+                    }
+                }
+            }
+
+            // Automatically set temperatures to -10 when preservation status is selected as DONUK
+            $(document).on('change', '.preservation-select', function() {
+                let val = $(this).val();
+                let $row = $(this).closest('tr');
+                if (val === 'DONUK') {
+                    $row.find('input[name$=".ProductTemp"]').val('-10');
+                    $row.find('input[name$=".VehicleTemp"]').val('-15');
+                }
+                calculateRowExpiry($row);
+            });
+
+            $(document).on('change', '.product-select', function() {
+                let $row = $(this).closest('tr');
+                calculateRowExpiry($row);
+                checkBulkSorumluVisibility();
+            });
+
+            // Prevent Enter from submitting the page, especially for handheld scan integrations
+            $(document).on('keydown', '#bulkForm input', function (e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            // Restrict input on decimal-input fields to numbers, commas, and dots
+            $(document).on('input', '.decimal-input', function() {
+                this.value = this.value.replace(/[^0-9.,-]/g, '');
+            });
+
+            function speakWarning(message) {
+                try {
+                    if ('speechSynthesis' in window) {
+                        speechSynthesis.cancel();
+                        let utterance = new SpeechSynthesisUtterance(message);
+                        utterance.lang = 'tr-TR';
+                        utterance.rate = 1.0;
+                        speechSynthesis.speak(utterance);
+                    }
+                } catch (e) {
+                    console.error("Speech synthesis failed: ", e);
+                }
+            }
+
+            // Replace commercial commas with dots before sending to backend to avoid conversion failures
+            // And ALWAYS re-index row element names to allow model binding to succeed without any index gaps!
+            $('#bulkForm').on('submit', function(e) {
+                // Dynamic sequential re-indexing to ensure contiguous Items[0], Items[1], Items[2] arrays
+                $('#itemContainer tr').each(function(index) {
+                    $(this).find('input, select, textarea').each(function() {
+                        let name = $(this).attr('name');
+                        if (name) {
+                            let newName = name.replace(/Items\[\d+\]/g, 'Items[' + index + ']');
+                            $(this).attr('name', newName);
+                        }
+                    });
+                });
+
+                $(this).find('.decimal-input').each(function() {
+                    let val = $(this).val();
+                    if (val) {
+                        let cleanVal = val.replace(/,/g, '.');
+                        $(this).val(cleanVal);
+                    }
+                });
+
+                // Row-by-row validation of temperatures and sorumlu
+                let isAllValid = true;
+                let validationMsg = "";
+                let voiceMsg = "";
+
+                $('#itemContainer tr').each(function(index) {
+                    let rowNum = index + 1;
+                    let productName = $(this).find('select[name$=".ProductName"]').val() || "";
+                    let isDoner = productName.toUpperCase().indexOf("DÖNER") !== -1 || productName.toUpperCase().indexOf("DONER") !== -1;
+                    let sorumluVal = $(this).find('select[name$=".Sorumlu"]').val() || "";
+
+                    if (isDoner && !sorumluVal) {
+                        isAllValid = false;
+                        validationMsg = "⚠️ Hata (Satır " + rowNum + "): Döner grubu ürünler için lütfen İzlenebilirlik Sorumlusu seçiniz!";
+                        voiceMsg = "Satır " + rowNum + " için izlenebilirlik sorumlusu seçiniz!";
+                        return false; // break the loop
+                    }
+
+                    let productTempStr = $(this).find('input[name$=".ProductTemp"]').val();
+                    let vehicleTempStr = $(this).find('input[name$=".VehicleTemp"]').val();
+                    let preservationType = $(this).find('select[name$=".PreservationType"]').val();
+
+                    if (productTempStr) {
+                        let productTemp = parseFloat(productTempStr.replace(/,/g, '.'));
+                        if (!isNaN(productTemp)) {
+                            if (productTemp < -20 || productTemp > 15) {
+                                isAllValid = false;
+                                validationMsg = "⚠️ Hata (Satır " + rowNum + "): Ürün sıcaklığı en fazla +15 °C, en az -20 °C olabilir! (Girilen: " + productTemp + "°C)";
+                                voiceMsg = "Satır " + rowNum + " için ürün sıcaklığı en fazla artı 15, en az eksi 20 derece olabilir!";
+                                return false; // break the loop
+                            }
+
+                            let pres = (preservationType || "").toUpperCase();
+                            if (pres.indexOf("TAZE") !== -1 || pres.indexOf("SOĞUTULMUŞ") !== -1 || pres.indexOf("SOGUTULMUS") !== -1) {
+                                if (productTemp < -5 || productTemp > 15) {
+                                    isAllValid = false;
+                                    validationMsg = "⚠️ Sıcaklık Hatası (Satır " + rowNum + "): Muhafaza durumu 'TAZE' ise ürün sıcaklığı -5°C ile +15°C aralığında olmalıdır! (Girilen: " + productTemp + "°C)";
+                                    voiceMsg = "Satır " + rowNum + " için muhafaza durumu taze olduğunda ürün sıcaklığı eksi 5 ile artı 15 derece aralığında olmalıdır!";
+                                    return false; // break the loop
+                                }
+                            } else if (pres.indexOf("DONUK") !== -1) {
+                                if (productTemp < -20 || productTemp > -5) {
+                                    isAllValid = false;
+                                    validationMsg = "⚠️ Sıcaklık Hatası (Satır " + rowNum + "): Muhafaza durumu 'DONUK' ise ürün sıcaklığı -10°C ile -20°C aralığında olmalıdır! (Girilen: " + productTemp + "°C)";
+                                    voiceMsg = "Satır " + rowNum + " için muhafaza durumu donuk olduğunda ürün sıcaklığı eksi 10 ile eksi 20 derece aralığında olmalıdır!";
+                                    return false; // break the loop
+                                }
+                            }
+                        }
+                    }
+
+                    if (vehicleTempStr) {
+                        let vehicleTemp = parseFloat(vehicleTempStr.replace(/,/g, '.'));
+                        if (!isNaN(vehicleTemp)) {
+                            if (vehicleTemp < -20 || vehicleTemp > 15) {
+                                isAllValid = false;
+                                validationMsg = "⚠️ Hata (Satır " + rowNum + "): Araç sıcaklığı en fazla +15 °C, en az -20 °C olabilir! (Girilen: " + vehicleTemp + "°C)";
+                                voiceMsg = "Satır " + rowNum + " için araç sıcaklığı en fazla artı 15, en az eksi 20 derece olabilir!";
+                                return false; // break the loop
+                            }
+                        }
+                    }
+                });
+
+                if (!isAllValid) {
+                    speakWarning(voiceMsg);
+                    alert(validationMsg);
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            // addRow(); // Add first row automatically
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

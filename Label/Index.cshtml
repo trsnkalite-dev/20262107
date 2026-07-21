@@ -1,0 +1,3573 @@
+﻿@model List<AnteMortemWeb.UI.Dtos.LableDto.LabelDto.ProductLabelResponseDto>
+
+
+
+@{
+    var depos = ViewBag.Depos as List<AnteMortemWeb.UI.Dtos.DepoDto.ResultDepoDto> ?? new List<AnteMortemWeb.UI.Dtos.DepoDto.ResultDepoDto>();
+    var receipts = ViewBag.GoodsReceipts as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+
+<div class="container-fluid px-0">
+
+    <!-- STICKY TOP HEADER AND CONTROLS (FROZEN PANEL) -->
+    <div class="sticky-top bg-white border-bottom shadow-sm pt-4 pb-3 mb-4" style="top: 73px; z-index: 1010; margin-left: -15px; margin-right: -15px; padding-left: 15px; padding-right: 15px;">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h2 class="text-primary fw-bold mb-1 d-flex align-items-center">
+                    <i class="bi bi-tag-fill me-2 rotate-tag text-primary"></i>Tartım ve Etiket Yönetimi
+                </h2>
+                <p class="text-secondary mb-0 small" style="font-size: 0.9rem;">Toplam Etiket: <span id="toplamEtiket" class="fw-bold text-dark fs-6 bg-light border px-2 py-0.5 rounded">0</span> adet kayıtlı</p>
+            </div>
+            <div>
+                <button id="btnBulkShipment" class="btn btn-success shadow-sm font-semibold rounded-3 px-4 py-2.5 d-flex align-items-center gap-2" style="display:none;" onclick="bulkShipment()">
+                    <i class="bi bi-truck text-white fs-5"></i>Seçili Ürünleri Sevk Et
+                </button>
+                <button onclick="openManualPrintModal()" class="btn btn-primary shadow-sm font-semibold rounded-3 px-4 py-2.5 d-flex align-items-center gap-2">
+                    <i class="bi bi-plus-circle-fill text-white fs-5"></i>Yeni Tartım & Manuel Etiket Yazdır
+                </button>
+            </div>
+        </div>
+
+        <!-- SORGULA / SEARCH BAR & ÜRÜN ARAMA FİLTRESİ -->
+        <div class="card border border-light-subtle shadow-sm rounded-3 mb-3 bg-white">
+            <div class="card-body p-2">
+                <div class="row g-2 align-items-center mb-0">
+                    <!-- Lot / Barkod İzlenebilirlik Sorgusu -->
+                    <div class="col-md-5">
+                        <div class="input-group shadow-sm">
+                            <span class="input-group-text bg-transparent border-end-0 text-muted ps-3"><i class="bi bi-search fs-5"></i></span>
+                            <input type="text" id="lotSorgu" class="form-control border-start-0 py-2 fs-5" placeholder="İzlenebilirlik Lot numarası veya barkod..." style="box-shadow: none;">
+                            <button type="button" class="btn btn-warning d-flex align-items-center justify-content-center px-3" onclick="startCameraScanner('#lotSorgu')" title="Kamera ile Barkod Tara">
+                                <i class="bi bi-camera-fill fs-4 text-dark animate-pulse"></i> <span class="d-none d-sm-inline fw-bold text-dark ms-1.5">Mobil Tara</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-auto">
+                        <button onclick="sorgula()" class="btn btn-info text-white fw-bold py-2.5 px-3 rounded-3 d-flex align-items-center justify-content-center gap-2 shadow-sm" style="min-width: 150px;">
+                            <i class="bi bi-compass-fill fs-5 mb-0.5 animate-pulse"></i>Sorgula / İzle
+                        </button>
+                    </div>
+                    <!-- Ürün Adı Arama Filtre Alanı -->
+                    <div class="col-md-5 ms-md-auto">
+                        <div class="input-group">
+                            <span class="input-group-text bg-transparent border-end-0 text-primary ps-3"><i class="bi bi-funnel-fill fs-5"></i></span>
+                            <input type="text" id="urunSorgu" class="form-control border-start-0 py-2 fs-5 fw-medium" placeholder="ÜRÜN ADI ARA / FİLTRELE..." style="box-shadow: none; text-transform: uppercase;" oninput="this.value = this.value.toLocaleUpperCase('tr'); render();">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FILTER BAR TABS -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap gap-2 shadow-none" role="group" aria-label="Kaynak Tipi Filtresi">
+                <button type="button" class="btn btn-sm btn-dark active px-3 py-2 fs-6 font-bold rounded-2 shadow-sm animate-fade-in" id="btnFilterAll" onclick="filterSource('all')">
+                    <i class="bi bi-collection-play-fill me-1"></i> Tümü (<span id="countAll">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-success px-3 py-2 fs-6 font-bold rounded-2 shadow-sm animate-fade-in" id="btnFilterEtiket" onclick="filterSource('Etiket')">
+                    <i class="bi bi-tag-fill me-1"></i> Sadece Etiketler (<span id="countLabels">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-info px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" id="btnFilterMalKabul" onclick="filterSource('Mal Kabul')">
+                    <i class="bi bi-box-seam me-1"></i> Mal Kabul Girişleri (<span id="countReceipts">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" id="btnFilterKesim" onclick="filterSource('Slaughter')">
+                    <i class="bi bi-activity me-1"></i> Slaughter Girişleri (<span id="countKesim">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-warning px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" id="btnFilterUretim" onclick="filterSource('Üretim')">
+                    <i class="bi bi-hammer me-1"></i> Üretim Girişleri (<span id="countUretim">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" id="btnFilterAnlikStok" onclick="filterSource('Anlık Stok')">
+                    <i class="bi bi-pie-chart-fill me-1"></i> Anlık Stoklar (<span id="countAnlikStok">0</span>)
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-primary px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" id="btnFilterSevkiyat" onclick="filterSource('Sevkiyat')">
+                    <i class="bi bi-truck me-1"></i> Sevkiyatlar (<span id="countSevkiyat">0</span>)
+                </button>
+                <button id="btnBulkShipment" class="btn btn-success btn-sm px-3 py-2 fs-6 font-bold rounded-2 shadow-sm" style="display:none;" onclick="bulkShipment()">
+                    <i class="bi bi-truck me-1"></i>Seçili Ürünleri Sevk Et
+                </button>
+                <a href="/Shipment/Index" class="btn btn-sm btn-info rounded-2 px-3 py-2 fs-6 font-bold shadow-sm">
+                    <i class="bi bi-plus-circle me-1"></i>Yeni Sevk
+                </a>
+            </div>
+            <div>
+                <span class="text-secondary small font-monospace"><i class="bi bi-info-circle-fill text-primary"></i> Lot numarasına tıklayarak tüm üretim / tedarik geçmişini anlık sorgulayabilirsiniz.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive shadow-sm rounded border">
+        <table class="table table-hover table-striped align-middle mb-0 bg-white">
+            <thead class="table-dark">
+                <tr>
+                    <th style="width: 45px; text-align: center;"><input type="checkbox" id="chkSelectAll" class="form-check-input border-secondary" onclick="toggleSelectAll(this)" style="cursor: pointer; transform: scale(1.1);" /></th>
+                    <th><i class="bi bi-qr-code me-1"></i> Lot No</th>
+                    <th><i class="bi bi-cart4 me-1"></i> Ürün Adı</th>
+                    <th><i class="bi bi-calculator me-1"></i> Miktar</th>
+                    <th><i class="bi bi-layers-half me-1"></i> Kaynak / Tür</th>
+                    <th><i class="bi bi-geo-alt me-1"></i> Mevcut Depo</th>
+                    <th><i class="bi bi-truck me-1"></i> Sevkiyat Detayı</th>
+                    <th style="min-width: 250px;"><i class="bi bi-sliders me-1"></i> İşlemler / Konum Transferi</th>
+                    <th><i class="bi bi-heart-pulse-fill me-1"></i> Ante Mortem</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+    <div id="paginationContainer"></div>
+
+    <div class="row mb-4 mt-5">
+        <div class="col-md-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-dark text-white d-flex justify-content-between">
+                    <span>Stok Analiz Paneli</span>
+                    <select id="pivotType" class="form-select form-select-sm w-25">
+                        <option value="urun">Ürüne Göre</option>
+                        <option value="depo">Depoya Göre</option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered table-striped" id="pivotTable">
+                        <thead><tr id="pivotHead"></tr></thead>
+                        <tbody id="pivotBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- GEÇMİŞ MODALI -->
+<div class="modal fade" id="historyModal" tabindex="-1" aria-labelledby="historyModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="historyModalLabel">Lot Geçmişi ve Hareketler</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <ul class="list-group" id="historyList">
+                    <!-- JavaScript burayı dolduracak -->
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="btn btn-dark" id="btnPrintFromModal">🖨 Barkod Yazdır</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- PARÇALAMA MODALI -->
+<div class="modal fade" id="processModal" tabindex="-1" aria-labelledby="processModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-warning text-dark py-3">
+                <h5 class="modal-title fw-bold" id="processModalLabel">
+                    <i class="bi bi-scissors me-2 text-dark"></i>Et Parçalama / Ürün İşleme Terminali
+                </h5>
+                <button type="button" class="btn-close btn-close-dark" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <input type="hidden" id="parentLotNo">
+                
+                <div class="card mb-3 border-warning-subtle bg-white shadow-none">
+                    <div class="card-body p-3">
+                        <div class="d-flex align-items-center mb-2">
+                            <div class="bg-warning-subtle text-warning p-2.5 rounded-3 me-3">
+                                <i class="bi bi-box-seam fs-4"></i>
+                            </div>
+                            <div>
+                                <span class="text-muted fw-semibold small text-uppercase tracking-wider">İşlenecek Ana Ürün Lot No'ları</span>
+                            </div>
+                        </div>
+                        <div id="parentLotTagsContainer" class="d-flex flex-wrap gap-2 mb-2">
+                            <!-- Tags will be injected here -->
+                        </div>
+                        <select id="parentLotSelector" class="form-select form-select-sm">
+                            <option value="">Lot seçiniz...</option>
+                        </select>
+                        <select id="pBreedFilter" class="form-select form-select-sm mt-2" onchange="loadActiveLots($('#urunSorgu').val())">
+                            <option value="">Tüm Hayvanlar...</option>
+                            <option value="Dana">Dana</option>
+                            <option value="Kuzu">Kuzu</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Yeni Ürün Seçimi -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Yeni Ürün Adı (Anlık Stok Ürünleri)</label>
+                    <div class="input-group input-group-sm mb-2 shadow-sm rounded">
+                        <span class="input-group-text bg-white border-end-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" id="processSearch" class="form-control border-start-0" placeholder="Anlık stokta ürün ara...">
+                    </div>
+                    <select id="processSelDropdown" class="form-select mb-2 shadow-sm">
+                        <option value="">Anlık Stoktan Seçiniz...</option>
+                    </select>
+                    <div class="position-relative">
+                        <input type="text" id="yeniUrunAdi" class="form-control fw-semibold border-warning" placeholder="Seçilen Ürün Adı veya Manuel Ad Girin..." required>
+                    </div>
+                    <div class="form-text text-muted small mt-1.5">
+                        <i class="bi bi-info-circle-fill text-warning me-1"></i>Arama yerine yazarak anlık stoktaki ürünleri filtreleyebilirsiniz. İstediğiniz ürünü listeden seçebilir ya da kendiniz manuel yeni bir ad yazabilirsiniz.
+                    </div>
+                </div>
+
+                <!-- Manuel Lot No Girişi -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Yeni Ürün Lot No / Parti Barkodu (Manuel)</label>
+                    <div class="input-group shadow-sm">
+                        <input type="text" id="yeniManuelLotNo" class="form-control fw-semibold" placeholder="Boş bırakılırsa otomatik üretilir (Örn: 121-P301)">
+                        <button type="button" class="btn btn-warning d-flex align-items-center justify-content-center px-3" onclick="startCameraScanner('#yeniManuelLotNo')" title="Yeni Lot No Kamera ile Tara">
+                            <i class="bi bi-camera-fill text-dark animate-pulse"></i> <span class="fw-bold text-dark ms-1.5 small">Kamera</span>
+                        </button>
+                    </div>
+                    <div class="form-check form-switch mt-1.5">
+                        <input class="form-check-input" type="checkbox" id="parçalaCokluScan" style="cursor: pointer; transform: scale(1.1); margin-right: 6px;">
+                        <label class="form-check-label small fw-bold text-warning text-uppercase tracking-wide" for="parçalaCokluScan" style="cursor: pointer; user-select: none;">
+                            <i class="bi bi-union"></i> Çoklu Barkod Okuma Aktif
+                        </label>
+                    </div>
+                    <div class="form-text text-muted small mt-1">
+                        İsteğe bağlı olarak bu yeni ürün için kendiniz bir Lot No tanımlayabilirsiniz. Boş bırakırsanız sistem otomatik benzersiz bir alt lot numarası üretecektir.
+                    </div>
+                </div>
+
+                <!-- ÇOKLU BARKOD TABLE CONTAINER -->
+                <div id="parçalaCokluTableContainer" class="mb-3 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-1.5">
+                        <label class="form-label fw-bold text-secondary mb-0" style="font-size: 0.85rem;">Taranan / Eklenen Alt Ürünler</label>
+                        <div class="d-flex gap-1.5">
+                            <button type="button" class="btn btn-sm btn-warning fw-bold py-1 px-2.5 rounded-2 d-inline-flex align-items-center gap-1" onclick="startCameraScanner('#yeniManuelLotNo')" title="Yeni Lot No Kamera ile Tara">
+                                <i class="bi bi-camera-fill text-dark animate-pulse"></i> Kamera ile Tara
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning fw-bold py-1 px-2.5 rounded-2 d-inline-flex align-items-center gap-1" onclick="addParcalamaRow()">
+                                <i class="bi bi-plus-circle"></i> Satır Ekle
+                            </button>
+                        </div>
+                    </div>
+                    <div class="table-responsive border rounded bg-white" style="max-height: 250px; overflow-y: auto;">
+                        <table class="table table-sm table-hover align-middle mb-0 text-dark" style="font-size: 0.8rem;">
+                            <thead class="bg-light sticky-top">
+                                <tr class="text-secondary" style="font-size: 0.73rem;">
+                                    <th>Barkod / Lot No</th>
+                                    <th>Ürün Adı</th>
+                                    <th style="width: 120px;">Miktar (Kg)</th>
+                                    <th class="parc-row-sorumlu-th d-none" style="width: 150px;">Sorumlu</th>
+                                    <th style="width: 50px;" class="text-center">Enkaz</th>
+                                </tr>
+                            </thead>
+                            <tbody id="parcalamaRowsContainer">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="form-text text-muted small mt-1.5">
+                        <i class="bi bi-info-circle-fill text-warning me-1"></i>Kamera ile taradığınız her yeni barkod buraya eklenir. Her alt ürünün miktarını ayrı ayrı düzenleyebilirsiniz.
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-secondary">Miktar (Kg)</label>
+                        <input type="number" step="0.01" id="yeniMiktar" class="form-control form-control-lg fw-bold text-primary" placeholder="0.00" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-secondary">Hedef Depo</label>
+                        <select id="hedefDepoId" class="form-select form-select-lg">
+                            @foreach (var d in depos)
+                            {
+                                <option value="@d.DepoId">@d.DepoAdi</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-secondary">Muhafaza Durumu</label>
+                        <select id="yeniMuhafaza" class="form-select">
+                            <option value="TAZE">TAZE</option>
+                            <option value="DONUK">DONUK</option>
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label fw-bold text-secondary">Sona Kullanma Tarihi (SKT)</label>
+                        <input type="date" id="yeniSkt" class="form-control" required />
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-12">
+                        <label class="form-label fw-bold text-secondary">Ürün Sıcaklığı (°C)</label>
+                        <input type="number" step="0.1" id="yeniSicaklik" class="form-control" placeholder="Örn: 4.0" />
+                    </div>
+                </div>
+
+                <div class="mb-3 d-none" id="yeniSorumluContainer">
+                    <label class="form-label fw-bold text-secondary">İzlenebilirlik Sorumlusu <span class="text-danger">*</span></label>
+                    <select id="yeniSorumlu" class="form-select select-lg border-warning fw-bold">
+                        <option value="">Sorumlu Seçiniz...</option>
+                        <option value="Fırat">Fırat</option>
+                        <option value="Kadir">Kadir</option>
+                        <option value="Ahmed">Ahmed</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top border-opacity-50 py-3">
+                <button type="button" class="btn btn-secondary px-3 py-2 rounded-3" data-bs-dismiss="modal">Kapat</button>
+                <button type="button" class="btn btn-warning px-4 py-2 fw-bold text-dark rounded-3" onclick="confirmProcess()">
+                    <i class="bi bi-check-circle-fill me-1"></i>Parçala ve Etiketle
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TRANSFER (DEPOLAR ARASI TRANSFER & LOT GÜNCELLEME) MODAL -->
+<div class="modal fade" id="transferModal" tabindex="-1" aria-labelledby="transferModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="transferModalLabel">
+                    <i class="bi bi-geo-alt-fill me-2 text-white"></i>Depolar Arası Transfer & Lot Güncelleme
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body p-4 bg-light text-dark">
+                <!-- Inputs for original lot and target depo -->
+                <input type="hidden" id="transferOrigLotNo">
+                <input type="hidden" id="transferTargetDepoId">
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Lot No / Parti Barkodu (Düzenlenebilir)</label>
+                    <input type="text" id="transferLotNoInput" class="form-control fw-bold text-primary form-control-lg" placeholder="Lot No giriniz...">
+                    <div class="form-text text-muted small mt-1">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>Transfer sırasında Lot numarasını değiştirmek isterseniz burayı manuel olarak düzenleyebilirsiniz.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Ürün Adı (Akıllı Arama / Seçim)</label>
+                    <div class="position-relative">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white border-end-0"><i class="bi bi-search text-muted"></i></span>
+                            <input type="text" id="transferProductNameInput" class="form-control border-start-0 fw-bold text-dark form-control-lg" placeholder="Ürün adı arayın veya seçin..." autocomplete="off">
+                        </div>
+                        <!-- Suggestions Box -->
+                        <div id="transferProductNameSuggestions" class="list-group position-absolute w-100 shadow-lg border border-secondary border-opacity-25" style="z-index: 1050; max-height: 200px; overflow-y: auto; display: none; top: 100%; left: 0;"></div>
+                    </div>
+                    <div class="form-text text-muted small mt-1">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>Ürünün adını değiştirmek veya güncellemek isterseniz bu alandan aratarak yeni bir ürün seçebilirsiniz.
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Hedef Depo</label>
+                    <input type="text" id="transferTargetDepoName" class="form-control bg-white fw-semibold" readonly>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold text-secondary mb-1">Transfer Edilecek Miktar (Kg)</label>
+                    <input type="number" step="0.01" id="transferQuantityInput" class="form-control fw-bold text-primary form-control-lg" placeholder="Boş bırakılırsa mevcut tüm miktar geçerlidir.">
+                    <div class="form-text text-muted small mt-1">
+                        <i class="bi bi-info-circle-fill text-primary me-1"></i>Miktarı değiştirmek isterseniz buraya yeni transfer miktarını giriniz. Boş bırakırsanız mevcut tüm miktar kullanılır.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top border-opacity-50 py-3">
+                <button type="button" class="btn btn-secondary px-3 py-2 rounded-3" data-bs-dismiss="modal">İptal</button>
+                <button type="button" class="btn btn-primary px-4 py-2 fw-bold text-white rounded-3" onclick="confirmTransfer()">
+                    <i class="bi bi-check-circle-fill me-1"></i>Transferi Tamamla
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- SEVK ET (SEVKİYAT) MODAL -->
+<div class="modal fade" id="shipmentModal" tabindex="-1" aria-labelledby="shipmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="shipmentModalLabel">
+                    <i class="bi bi-truck me-2 text-white"></i>Müşteri Sevkiyat Yönetim Terminali
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            <div class="modal-body p-4 bg-light text-dark">
+                <input type="hidden" id="shipLotNo">
+                <input type="hidden" id="shipSourceType">
+                
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm bg-white h-100">
+                            <div class="card-body p-3">
+                                <div class="d-flex align-items-center mb-1">
+                                    <span class="text-muted fw-bold small text-uppercase tracking-wider">Sevk Edilecek Ürün</span>
+                                </div>
+                                <input type="text" id="shipProductName" class="form-control border-0 bg-transparent fw-bold text-dark fs-5 p-0" readonly style="box-shadow: none;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="card border-0 shadow-sm bg-white h-100">
+                            <div class="card-body p-3">
+                                <div class="d-flex align-items-center mb-1">
+                                    <span class="text-muted fw-bold small text-uppercase tracking-wider">Lot / Barkod No</span>
+                                </div>
+                                <input type="text" id="shipDisplayLot" class="form-control border-0 bg-transparent fw-bold text-primary fs-5 p-0" readonly style="box-shadow: none;">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm bg-white p-3 mb-3">
+                    <h6 class="fw-bold mb-3 text-secondary d-flex align-items-center gap-1">
+                        <i class="bi bi-person-bounding-box text-primary"></i> Dinamik Müşteri ve Kaynak Depo
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">Müşteri Seçimi (Dinamik)</label>
+                            <select id="shipCustomerName" class="form-select form-select-lg border" required>
+                                <option value="">Müşteri Seçiniz...</option>
+                                @if (ViewBag.Customers != null)
+                                {
+                                    foreach (var cust in (List<string>)ViewBag.Customers)
+                                    {
+                                        <option value="@cust">@cust</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">Hangi Depodan Alındığı</label>
+                            <input type="text" id="shipWarehouseName" class="form-control form-control-lg bg-light" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm bg-white p-3 mb-3">
+                    <h6 class="fw-bold mb-3 text-secondary d-flex align-items-center gap-1">
+                        <i class="bi bi-info-circle text-primary"></i> Miktar ve Tarih Tanımları
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Sevk Miktarı (Kg)</label>
+                            <input type="number" step="0.01" id="shipQuantity" class="form-control form-control-lg fw-bold text-primary" placeholder="0.00" required>
+                            <div class="form-text small">Maksimum: <span id="shipMaxQuantityLabel" class="fw-bold">0</span> kg</div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Sevk Tarihi</label>
+                            <input type="date" id="shipDate" class="form-control form-control-lg" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Son Tüketim Tarihi (SKT)</label>
+                            <input type="date" id="shipExpiryDate" class="form-control form-control-lg" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border-0 shadow-sm bg-white p-3 mb-3">
+                    <h6 class="fw-bold mb-3 text-secondary d-flex align-items-center gap-1">
+                        <i class="bi bi-truck-flatbed text-primary"></i> Araç Bilgisi & Sıcaklık Kontrolleri
+                    </h6>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">Sürücü Adı</label>
+                            <select id="shipDriverName" class="form-select form-select-lg border" required>
+                                <option value="">Seçiniz</option>
+                                <option value="İBRAHİM" data-plate="UN210">İBRAHİM</option>
+                                <option value="ERCÜMENT" data-plate="ZN276">ERCÜMENT</option>
+                                <option value="SERDAR" data-plate="UJ476">HALİL</option>
+                                <option value="MEHMET" data-plate="VP192">MEHMET</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold text-secondary">Araç Plaka</label>
+                            <input type="text" id="shipNumberPlate" class="form-control form-control-lg bg-light" placeholder="Şoför plaka otomatik dolmaktadır" readonly required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Ürün Sıcaklığı (°C)</label>
+                            <input type="number" step="0.1" id="shipProductTemp" class="form-control form-control-lg" placeholder="4.0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Araç Sıcaklığı (°C)</label>
+                            <input type="number" step="0.1" id="shipVehicleTemp" class="form-control form-control-lg" placeholder="2.0">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold text-secondary">Muhafaza Koşulu</label>
+                            <select id="shipmentPreservationType" class="form-select form-select-lg">
+                                <option value="SOĞUK">SOĞUK (+4 °C)</option>
+                                <option value="DONUK">DONUK (-18 °C)</option>
+                                <option value="TAZE">TAZE</option>
+                                <option value="ÇÖZÜNMÜŞ">ÇÖZÜNMÜŞ</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top border-opacity-50 py-3">
+                <button type="button" class="btn btn-secondary px-3 py-2 rounded-3" data-bs-dismiss="modal">Vazgeç</button>
+                <button type="button" class="btn btn-primary px-4 py-2 fw-bold text-white rounded-3" onclick="confirmShipment()">
+                    <i class="bi bi-truck me-1 text-white"></i> Sevkiyatı Tamamla & Sevk Et
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/rsvp@4/dist/rsvp.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.4/qz-tray.min.js"></script>
+<script>
+    let currentPage = 1;
+    let pageSize = 20;
+    let html5QrcodeScanner = null;
+    let scannerTargetInputId = "#lotSorgu";
+
+    function renderPagination(totalItems) {
+        let totalPages = Math.ceil(totalItems / pageSize);
+        let html = `
+        <div class="d-flex justify-content-center align-items-center gap-2 mt-3">
+            <button class="btn btn-sm btn-outline-secondary" onclick="changePage(currentPage - 1)" ${currentPage === 1 ? 'disabled' : ''}>Önceki</button>
+            <span class="fw-bold">Sayfa ${currentPage} / ${totalPages}</span>
+            <button class="btn btn-sm btn-outline-secondary" onclick="changePage(currentPage + 1)" ${currentPage === totalPages ? 'disabled' : ''}>Sonraki</button>
+        </div>
+        `;
+        $("#paginationContainer").html(html);
+    }
+
+    function changePage(page) {
+        currentPage = page;
+        render();
+    }
+
+    function startCameraScanner(targetInputId) {
+        scannerTargetInputId = targetInputId || "#lotSorgu";
+        
+        // Hide existing open modals to prevent overlay clutter
+        if (targetInputId === "#pLotNo") {
+            try {
+                let printM = document.getElementById('printModal');
+                let inst = bootstrap.Modal.getInstance(printM);
+                if (inst) {
+                    inst.hide();
+                }
+            } catch(e) {}
+        } else if (targetInputId === "#yeniManuelLotNo") {
+            try {
+                let procM = document.getElementById('processModal');
+                let inst = bootstrap.Modal.getInstance(procM);
+                if (inst) {
+                    inst.hide();
+                }
+            } catch(e) {}
+        }
+
+        // Open camera scanner modal
+        let camModal = new bootstrap.Modal(document.getElementById('cameraScannerModal'));
+        camModal.show();
+        $("#scannerStatus").html("<span class='text-secondary'><i class='bi bi-hourglass-split text-warning animate-spin me-1'></i> Kamera izinleri sorgulanıyor...</span>");
+
+        setTimeout(() => {
+            try {
+                if (!html5QrcodeScanner) {
+                    html5QrcodeScanner = new Html5Qrcode("camera-reader");
+                }
+
+                const config = { 
+                    fps: 20, 
+                    qrbox: function(width, height) {
+                        let side = Math.min(width, height) * 0.75;
+                        return { width: side, height: side * 0.5 }; // wider format for barcodes
+                    },
+                    aspectRatio: 1.0 
+                };
+
+                // Request camera list and try to acquire the best back camera
+                Html5Qrcode.getCameras().then(cameras => {
+                    if (cameras && cameras.length > 0) {
+                        let selectedCameraId = cameras[0].id;
+                        for (let i = 0; i < cameras.length; i++) {
+                            let label = (cameras[i].label || "").toLowerCase();
+                            if (label.indexOf("back") !== -1 || 
+                                label.indexOf("rear") !== -1 || 
+                                label.indexOf("arka") !== -1 || 
+                                label.indexOf("environment") !== -1) {
+                                selectedCameraId = cameras[i].id;
+                                break;
+                            }
+                        }
+
+                        html5QrcodeScanner.start(
+                            selectedCameraId, 
+                            config,
+                            (decodedText, decodedResult) => {
+                                onScanSuccess(decodedText);
+                            },
+                            (errorMessage) => {
+                                // Silent warning monitor
+                            }
+                        ).then(() => {
+                            $("#scannerStatus").html("<span class='text-success fw-bold'><i class='bi bi-record-circle-fill text-success animate-pulse me-1 fs-6'></i> Kamera aktif. Tarama yapılıyor...</span>");
+                        }).catch(err => {
+                            console.warn("Selected camera by ID failed, trying general environment constraint:", err);
+                            tryFacingModeEnvironment(config);
+                        });
+                    } else {
+                        tryFacingModeEnvironment(config);
+                    }
+                }).catch(err => {
+                    console.warn("getCameras failed, trying environment constraint fallback directly:", err);
+                    tryFacingModeEnvironment(config);
+                });
+
+            } catch(e) {
+                console.error("Scanner init exception: ", e);
+                $("#scannerStatus").html("<span class='text-danger fw-bold'><i class='bi bi-exclamation-triangle-fill me-1'></i> Tarayıcı modülü yüklenemedi.</span>");
+            }
+        }, 500);
+    }
+
+    function tryFacingModeEnvironment(config) {
+        html5QrcodeScanner.start(
+            { facingMode: "environment" }, 
+            config,
+            (decodedText, decodedResult) => {
+                onScanSuccess(decodedText);
+            },
+            (errorMessage) => {
+                // Poll silently
+            }
+        ).then(() => {
+            $("#scannerStatus").html("<span class='text-success fw-bold'><i class='bi bi-record-circle-fill text-success animate-pulse me-1 fs-6'></i> Arka kamera aktif. Tarama yapılıyor...</span>");
+        }).catch(err => {
+            console.error("Both camera queries failed on environment context, trying front / first available camera:", err);
+            html5QrcodeScanner.start(
+                { facingMode: "user" },
+                config,
+                (decodedText, decodedResult) => {
+                    onScanSuccess(decodedText);
+                },
+                (errorMessage) => {}
+            ).then(() => {
+                $("#scannerStatus").html("<span class='text-success fw-bold'><i class='bi bi-record-circle-fill text-success animate-pulse me-1 fs-6'></i> Kamera (Ön) aktif. Tarama yapılıyor...</span>");
+            }).catch(lastErr => {
+                console.error("All camera initializations failed: ", lastErr);
+                $("#scannerStatus").html(`
+                    <span class='text-danger d-block fw-bold py-2'><i class='bi bi-exclamation-triangle-fill text-danger me-1'></i> Kamera Başlatılamadı veya Bulunamadı!</span>
+                    <div class='text-start text-dark small bg-white border border-warning p-3 rounded-3 shadow-sm'>
+                        <h6 class='fw-bold text-warning mb-2'><i class='bi bi-shield-lock-fill me-1'></i>Güvenli Bağlantı & İzin Gerekli:</h6>
+                        <p class='mb-2' style='line-height:1.4;'>Geliştirici önizleme çerçevesi (iframe) tarayıcı güvenlik politikaları yüzünden kameraya erişimi engelleyebilir. <b>Kamerayı sorunsuz kullanmak için aşağıdaki yöntemleri deneyin:</b></p>
+                        <ol class='ps-3 mb-3' style='line-height:1.4;'>
+                            <li class='mb-1'><b>Yeni Sekmede Aç düğmesine</b> tıklayarak uygulamayı tam ekran modunda açın.</li>
+                            <li class='mb-1'>Mobil telefonunuzun tarayıcısından (Safari veya Chrome) aşağıdaki canlı adreslerden birine girip izin verin.</li>
+                        </ol>
+                        <hr class='my-2'>
+                        <div class='mb-2'>
+                            <span class='d-block text-secondary fw-semibold small'>Canlı Paylaşım Bağlantısı:</span>
+                            <a href='https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Label/Index' target='_blank' class='text-primary fw-bold text-break d-block mt-0.5' style='font-size: 0.82rem;'>
+                                https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Label/Index <i class='bi bi-box-arrow-up-right small'></i>
+                            </a>
+                        </div>
+                        <div>
+                            <span class='d-block text-secondary fw-semibold small'>Geliştirme Bağlantısı (Dev):</span>
+                            <a href='https://ais-dev-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Label/Index' target='_blank' class='text-primary fw-bold text-break d-block mt-0.5' style='font-size: 0.82rem;'>
+                                https://ais-dev-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Label/Index <i class='bi bi-box-arrow-up-right small'></i>
+                            </a>
+                        </div>
+                    </div>
+                `);
+            });
+        });
+    }
+
+    // Synthesize a beautiful success chime / tone
+    function playSuccessBeep() {
+        try {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc1 = audioCtx.createOscillator();
+            const osc2 = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            gainNode.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+            
+            osc1.type = 'sine';
+            osc1.frequency.setValueAtTime(880, audioCtx.currentTime); // A5 note
+            osc1.connect(gainNode);
+            
+            osc2.type = 'sine';
+            osc2.frequency.setValueAtTime(1320, audioCtx.currentTime + 0.08); // E6 note
+            osc2.connect(gainNode);
+            
+            gainNode.connect(audioCtx.destination);
+            
+            osc1.start();
+            osc1.stop(audioCtx.currentTime + 0.15);
+            
+            osc2.start(audioCtx.currentTime + 0.08);
+            osc2.stop(audioCtx.currentTime + 0.25);
+        } catch (e) {
+            console.warn("Success audio synthesis failed:", e);
+        }
+    }
+
+    // Pronounce vocal notifications in Turkish for hands-free workflow feedback
+    function speakText(text) {
+        try {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel(); // Clears any current queued speech
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'tr-TR';
+                utterance.volume = 1.0;
+                utterance.rate = 1.25; // Pronounce fast and crisp for workspace productivity
+                utterance.pitch = 1.0;
+                window.speechSynthesis.speak(utterance);
+            }
+        } catch (e) {
+            console.warn("Speech synthesis blocked or not ready:", e);
+        }
+    }
+
+    function stopCameraScanner() {
+        if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+            html5QrcodeScanner.stop().then(() => {
+                console.log("Kamera durduruldu.");
+                tryStopReopen();
+            }).catch(err => {
+                console.error("Kamera durdurulurken hata: ", err);
+                tryStopReopen();
+            });
+        } else {
+            tryStopReopen();
+        }
+    }
+
+    function tryStopReopen() {
+        // If we were scanning for the print modal, reopen printModal on close/cancel
+        if (scannerTargetInputId === "#pLotNo") {
+            setTimeout(() => {
+                try {
+                    let printM = document.getElementById('printModal');
+                    let inst = new bootstrap.Modal(printM);
+                    inst.show();
+                } catch(e) {}
+            }, 300);
+        } else if (scannerTargetInputId === "#yeniManuelLotNo") {
+            setTimeout(() => {
+                try {
+                    let procM = document.getElementById('processModal');
+                    let inst = new bootstrap.Modal(procM);
+                    inst.show();
+                } catch(e) {}
+            }, 300);
+        }
+    }
+
+    // Global tracker to prevent duplicate scanning on the page
+    let lastSuccessfullyScannedPageBarcode = "";
+
+    function onScanSuccess(decodedText) {
+        if (navigator.vibrate) {
+            navigator.vibrate(120);
+        }
+
+        let cleanLot = decodedText.trim();
+        // Handle QR code formatted with pipes: Company|Product|LotNo|Weight|Expiry|Depo|Preservation
+        if (cleanLot.indexOf('|') !== -1) {
+            let parts = cleanLot.split('|');
+            if (parts.length >= 3) {
+                // Lot No is at index 2
+                cleanLot = parts[2].trim();
+            }
+        }
+
+        // Parse custom barcode formats e.g. 'LOT:123'
+        if (cleanLot.startsWith("LOT:")) {
+            cleanLot = cleanLot.split(';')[0].replace('LOT:', '').trim();
+        }
+
+        // 1. Same barcode duplication prevention across the system with voice notification & alert
+        if (cleanLot === lastSuccessfullyScannedPageBarcode) {
+            speakText("Bu barkod zaten okundu.");
+            alert("⚠️ Hata: Aynı barkodun tekrar okunması engellendi! (Lot: " + cleanLot + ")");
+            return; // stop execution, keep the scanner running or let user close
+        }
+
+        // Save last successfully scanned barcode
+        lastSuccessfullyScannedPageBarcode = cleanLot;
+
+        playSuccessBeep();
+
+        // 2. Parçala "Çoklu Barkod Okuma" Feature
+        if (scannerTargetInputId === "#yeniManuelLotNo") {
+            let isMulti = $("#parçalaCokluScan").is(":checked");
+            if (isMulti) {
+                // Check if already exist in any of the rows
+                let alreadyExists = false;
+                $(".parc-row-lot").each(function() {
+                    if ($(this).val().trim() === cleanLot) {
+                        alreadyExists = true;
+                        return false;
+                    }
+                });
+
+                if (alreadyExists) {
+                    speakText("Zaten ekli.");
+                    $("#scannerStatus").html(`<span class='text-danger fw-bold'><i class='bi bi-exclamation-triangle-fill'></i> Zaten ekli: [${cleanLot}]</span>`);
+                    return;
+                }
+
+                // Try to find first empty row
+                let foundEmpty = false;
+                $(".parc-row-lot").each(function() {
+                    if (!$(this).val().trim()) {
+                        $(this).val(cleanLot);
+                        foundEmpty = true;
+                        return false;
+                    }
+                });
+
+                if (!foundEmpty) {
+                    addParcalamaRow(cleanLot);
+                }
+
+                speakText("Eklendi.");
+                $("#scannerStatus").html(`<span class='text-success fw-bold'><i class='bi bi-check-circle-fill'></i> Eklendi: [${cleanLot}]</span>`);
+                return; // Keep scanner open
+            }
+        }
+
+        $(scannerTargetInputId).val(cleanLot);
+
+        // Vocalize what was scanned nicely
+        if (scannerTargetInputId === "#lotSorgu") {
+            speakText("Okundu.");
+        } else if (scannerTargetInputId === "#pLotNo") {
+            speakText("Parti kodu.");
+        } else if (scannerTargetInputId === "#yeniManuelLotNo") {
+            speakText("Yeni lot.");
+        }
+
+        // Terminate scanning and close scanner modal
+        if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+            html5QrcodeScanner.stop().then(() => {
+                console.log("Kamera durduruldu.");
+                finalizeAndRedirect();
+            }).catch(err => {
+                console.error("Kamera durdurulamadı: ", err);
+                finalizeAndRedirect();
+            });
+        } else {
+            finalizeAndRedirect();
+        }
+    }
+
+    function finalizeAndRedirect() {
+        try {
+            let camModalEl = document.getElementById('cameraScannerModal');
+            let inst = bootstrap.Modal.getInstance(camModalEl);
+            if (inst) {
+                inst.hide();
+            }
+        } catch(e) {}
+
+        if (scannerTargetInputId === "#lotSorgu") {
+            sorgula();
+        } else if (scannerTargetInputId === "#pLotNo") {
+            setTimeout(() => {
+                try {
+                    let printM = document.getElementById('printModal');
+                    let inst = new bootstrap.Modal(printM);
+                    inst.show();
+                    uLivePreview();
+                } catch(e) {}
+            }, 350);
+        } else if (scannerTargetInputId === "#yeniManuelLotNo") {
+            setTimeout(() => {
+                try {
+                    let procM = document.getElementById('processModal');
+                    let inst = new bootstrap.Modal(procM);
+                    inst.show();
+                } catch(e) {}
+            }, 350);
+        }
+    }
+
+    function setLotSorgu(lotNo) {
+        $("#lotSorgu").val(lotNo);
+        $('html, body').animate({ scrollTop: 0 }, 'fast');
+    }
+
+    function showAnteMortem(kupeNo) {
+        if (!kupeNo || kupeNo === '-' || kupeNo === '--') {
+            alert("Rapor bulunamadı! ⚠️");
+            return;
+        }
+        window.open('/AnteMortemReport/DetailsByKupeNo?kupeNo=' + encodeURIComponent(kupeNo), '_blank');
+    }
+
+    function openShipmentModal(lotNo) {
+        let item = appData.find(x => x.LotNo === lotNo);
+        if (!item) {
+            alert("Öğe bulunamadı!");
+            return;
+        }
+
+        let labelDepo = depolar.find(d => (d.DepoId ?? d.depoId) == item.DepoId);
+        let depoAdi = item.DepoAdi;
+        if (!depoAdi && labelDepo) {
+            depoAdi = labelDepo.DepoAdi ?? labelDepo.depoAdi;
+        }
+        if (!depoAdi) {
+            depoAdi = "-";
+        }
+
+        $("#shipLotNo").val(item.LotNo);
+        $("#shipSourceType").val(item.SourceType);
+        $("#shipProductName").val(item.StockName);
+        $("#shipDisplayLot").val(item.LotNo);
+        $("#shipWarehouseName").val(depoAdi);
+        $("#shipQuantity").val(item.Quantity);
+        $("#shipMaxQuantityLabel").text(item.Quantity.toLocaleString('tr-TR'));
+        
+        // Defaults
+        let todayStr = new Date().toISOString().split('T')[0];
+        $("#shipDate").val(todayStr);
+        
+        if (item.ExpiryDate) {
+            try {
+                let expStr = item.ExpiryDate.split('T')[0];
+                $("#shipExpiryDate").val(expStr);
+            } catch(e) {
+                $("#shipExpiryDate").val(todayStr);
+            }
+        } else {
+            // Default 7 days from now
+            let defaultExp = new Date();
+            defaultExp.setDate(defaultExp.getDate() + 7);
+            $("#shipExpiryDate").val(defaultExp.toISOString().split('T')[0]);
+        }
+
+        // Clean driver and plate
+        $("#shipDriverName").val("");
+        $("#shipNumberPlate").val("");
+
+        // Register event listener for driver change
+        $("#shipDriverName").off("change").on("change", function() {
+            let selectedOpt = $(this).find(":selected");
+            let plate = selectedOpt.data("plate") || "";
+            $("#shipNumberPlate").val(plate);
+        });
+
+        // Fetch Customers dynamically
+        $.ajax({
+            url: "/api/customers",
+            type: "GET",
+            success: function(customers) {
+                if (customers && customers.length > 0) {
+                    let select = $("#shipCustomerName");
+                    let currentVal = select.val();
+                    select.empty();
+                    select.append('<option value="">Müşteri Seçiniz...</option>');
+                    customers.forEach(function(c) {
+                        select.append(`<option value="${c}">${c}</option>`);
+                    });
+                    if (currentVal) {
+                        select.val(currentVal);
+                    }
+                }
+            },
+            error: function(err) {
+                console.error("Müşteri listesi alınamadı.", err);
+            }
+        });
+
+        let myModal = new bootstrap.Modal(document.getElementById('shipmentModal'));
+        myModal.show();
+    }
+
+    function confirmShipment() {
+        let lotNo = $("#shipLotNo").val();
+        let sourceType = $("#shipSourceType").val();
+        let productName = $("#shipProductName").val();
+        let customerName = $("#shipCustomerName").val();
+        let qty = parseFloat($("#shipQuantity").val());
+        let date = $("#shipDate").val();
+        let expiryDate = $("#shipExpiryDate").val();
+        let nPlate = $("#shipNumberPlate").val();
+        let dName = $("#shipDriverName").val();
+        let pTemp = $("#shipProductTemp").val() ? parseFloat($("#shipProductTemp").val()) : null;
+        let vTemp = $("#shipVehicleTemp").val() ? parseFloat($("#shipVehicleTemp").val()) : null;
+        let pType = $("#shipmentPreservationType").val();
+
+        if (!customerName) {
+            alert("Lütfen bir müşteri seçiniz ❗");
+            return;
+        }
+        if (isNaN(qty) || qty <= 0) {
+            alert("Lütfen geçerli bir miktar giriniz ❗");
+            return;
+        }
+
+        let item = appData.find(x => x.LotNo === lotNo);
+        if (item && qty > item.Quantity) {
+            alert("Girdiğiniz miktar, stok miktarından fazla olamaz ❗ (" + item.Quantity + " kg)");
+            return;
+        }
+
+        let payload = {
+            LotNo: lotNo,
+            ProductName: productName,
+            Quantity: qty,
+            CustomerName: customerName,
+            Date: new Date(date).toISOString(),
+            ExpiryDate: new Date(expiryDate).toISOString(),
+            DriverName: dName,
+            NumberPlate: nPlate,
+            ProductTemp: pTemp,
+            VehicleTemp: vTemp,
+            PreservationType: pType,
+            SourceType: sourceType
+        };
+
+        $.ajax({
+            url: "/api/Label/create-shipment",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(payload),
+            success: function(res) {
+                let modalEl = document.getElementById('shipmentModal');
+                let modalInst = bootstrap.Modal.getInstance(modalEl);
+                if (modalInst) {
+                    modalInst.hide();
+                }
+                alert("Sevkiyat başarıyla gerçekleştirildi. 👍");
+                location.reload();
+            },
+            error: function(err) {
+                alert("Hata oluştu: " + err.responseText);
+            }
+        });
+    }
+    
+    // Model null gelebileceği için güvenli atama yapıyoruz
+    let appData = @Html.Raw(Json.Serialize(Model ?? new List<AnteMortemWeb.UI.Dtos.LableDto.LabelDto.ProductLabelResponseDto>()));
+    let depolar = @Html.Raw(Json.Serialize(depos));
+
+    //////////////////////////////////////////////////////
+    // NORMALIZE
+    //////////////////////////////////////////////////////
+    function normalizeData(data){
+        return data.map(x => ({
+            LotNo: x.LotNo ?? x.lotNo,
+            StockName: x.StockName ?? x.stockName,
+            Quantity: x.Quantity ?? x.quantity,
+            DepoId: x.DepoId ?? x.depoId,
+            DepoAdi: x.DepoAdi ?? x.depoAdi,
+            CompanyName: x.CompanyName ?? x.companyName,
+            CreatedAt: x.CreatedAt ?? x.createdAt,
+            ExpiryDate: x.ExpiryDate ?? x.expiryDate,
+            ParentLotNo: x.ParentLotNo ?? x.parentLotNo, // İzlenebilirlik için eklendi
+            SourceType: x.SourceType ?? x.sourceType ?? "Etiket",
+            AnimalBreed: x.AnimalBreed ?? x.animalBreed,
+            KupeNo: x.KupeNo ?? x.kupeNo,
+            ReceptionDate: x.ReceptionDate ?? x.receptionDate,
+            SlaughterDate: x.SlaughterDate ?? x.slaughterDate
+        }));
+    }
+
+    appData = normalizeData(appData);
+
+    let currentFilter = "all";
+
+    function filterSource(filterVal) {
+        currentPage = 1;
+        currentFilter = filterVal;
+        
+        // Reset active states of buttons
+        $("#btnFilterAll").removeClass("btn-dark").addClass("btn-outline-dark");
+        $("#btnFilterEtiket").removeClass("btn-success").addClass("btn-outline-success");
+        $("#btnFilterMalKabul").removeClass("btn-info").addClass("btn-outline-info");
+        $("#btnFilterKesim").removeClass("btn-danger").addClass("btn-outline-danger");
+        $("#btnFilterUretim").removeClass("btn-warning").addClass("btn-outline-warning");
+        $("#btnFilterAnlikStok").removeClass("btn-secondary").addClass("btn-outline-secondary");
+        $("#btnFilterSevkiyat").removeClass("btn-primary").addClass("btn-outline-primary");
+
+        if (filterVal === "all") {
+            $("#btnFilterAll").removeClass("btn-outline-dark").addClass("btn-dark active");
+        } else if (filterVal === "Etiket") {
+            $("#btnFilterEtiket").removeClass("btn-outline-success").addClass("btn-success active");
+        } else if (filterVal === "Mal Kabul") {
+            $("#btnFilterMalKabul").removeClass("btn-outline-info").addClass("btn-info active");
+        } else if (filterVal === "Slaughter") {
+            $("#btnFilterKesim").removeClass("btn-outline-danger").addClass("btn-danger active");
+        } else if (filterVal === "Üretim") {
+            $("#btnFilterUretim").removeClass("btn-outline-warning").addClass("btn-warning active");
+        } else if (filterVal === "Anlık Stok") {
+            $("#btnFilterAnlikStok").removeClass("btn-outline-secondary").addClass("btn-secondary active");
+        } else if (filterVal === "Sevkiyat") {
+            $("#btnFilterSevkiyat").removeClass("btn-outline-primary").addClass("btn-primary active");
+        }
+
+        render();
+    }
+
+    function updateCounts() {
+        let allCount = appData.length;
+        let labelCount = appData.filter(x => x.SourceType === "Etiket").length;
+        let grCount = appData.filter(x => x.SourceType === "Mal Kabul").length;
+        let kesimCount = appData.filter(x => x.SourceType === "Slaughter").length;
+        let uretimCount = appData.filter(x => x.SourceType === "Üretim").length;
+        let anlikCount = appData.filter(x => x.SourceType === "Anlık Stok").length;
+        let sevkiyatCount = appData.filter(x => x.SourceType === "Sevkiyat").length;
+        
+        $("#countAll").text(allCount);
+        $("#countLabels").text(labelCount);
+        $("#countReceipts").text(grCount);
+        $("#countKesim").text(kesimCount);
+        $("#countUretim").text(uretimCount);
+        $("#countAnlikStok").text(anlikCount);
+        $("#countSevkiyat").text(sevkiyatCount);
+    }
+
+    function updateUI() {
+        render();
+        drawPivot();
+    }
+
+    //////////////////////////////////////////////////////
+    // FORMAT
+    //////////////////////////////////////////////////////
+    function formatDate(d) {
+        if (!d || d.startsWith("0001")) return "-";
+        try {
+            let dateObj = new Date(d);
+            if (isNaN(dateObj.getTime())) return "-";
+            return dateObj.toLocaleDateString("tr-TR", {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+        } catch (e) {
+            return "-";
+        }
+    }
+
+    //////////////////////////////////////////////////////
+    // RENDER
+    //////////////////////////////////////////////////////
+        function openStockBreakdown(stockName) {
+
+        $.get(`/api/AnlikStok/WarehouseBreakdown?stockName=${encodeURIComponent(stockName)}`)
+
+            .done(function (data) {
+
+                let html = `
+                    <table class="table table-bordered table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Depo Adı</th>
+                                <th>Parti No</th>
+                                <th class="text-end">Miktar</th>
+                            </tr>
+                        </thead>
+                        <tbody>`;
+
+                data.forEach(item => {
+
+                    const depoAdi = item.DepoAdi ?? item.depoAdi ?? "-";
+                    const lotNo = item.LotNo ?? item.lotNo ?? "-";
+                    const qty = item.TotalQuantity ?? item.totalQuantity ?? 0;
+
+                    html += `
+                        <tr>
+                            <td>${depoAdi}</td>
+                            <td>${lotNo}</td>
+                            <td class="text-end">
+                                ${Number(qty).toLocaleString('tr-TR')} Kg
+                            </td>
+                        </tr>`;
+                });
+
+                html += `
+                        </tbody>
+                    </table>`;
+
+                $("#breakdownContent").html(html);
+                $("#breakdownModal").modal("show");
+            })
+
+            .fail(function (xhr) {
+                alert("Stok dağılımı yüklenirken hata oluştu : " + xhr.responseText);
+            });
+    }
+    function render(){
+        $("#chkSelectAll").prop("checked", false);
+        $("#bulkTransferBar").fadeOut(100);
+        let html = "";
+        let filtered = appData;
+        if (currentFilter !== "all") {
+            filtered = appData.filter(x => x.SourceType === currentFilter);
+        }
+
+        // Apply product name filter (Ürün arama filtre alanı)
+        let searchKeyword = $("#urunSorgu").val() ? $("#urunSorgu").val().trim().toLowerCase() : "";
+        if (searchKeyword) {
+            filtered = filtered.filter(x => x.StockName && x.StockName.toLowerCase().includes(searchKeyword));
+        }
+
+        // Sort by CreatedAt descending (Son kayıt sırasına göre sıralansın)
+        filtered.sort((a, b) => {
+            let dateA = a.CreatedAt ? new Date(a.CreatedAt) : new Date(0);
+            let dateB = b.CreatedAt ? new Date(b.CreatedAt) : new Date(0);
+            return dateB - dateA;
+        });
+
+        // Pagination
+        let totalItems = filtered.length;
+        let totalPages = Math.ceil(totalItems / pageSize);
+        if (currentPage > totalPages && totalPages > 0) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+        filtered = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+        renderPagination(totalItems);
+
+        filtered.forEach(x => {
+            let depoDropdownOptions = "";
+            if (Array.isArray(depolar)) {
+                depolar.forEach(d => {
+                    let dId = d.DepoId ?? d.depoId;
+                    let dName = d.DepoAdi ?? d.depoAdi;
+                    if (dId && dName) {
+                        depoDropdownOptions += `<option value="${dId}">${dName}</option>`;
+                    }
+                });
+            }
+
+            let depo = depolar.find(d => (d.DepoId ?? d.depoId) == x.DepoId);
+            let depoAdi = x.DepoAdi;
+            if (!depoAdi && depo) {
+                depoAdi = depo.DepoAdi ?? depo.depoAdi;
+            }
+            if (!depoAdi) {
+                depoAdi = "-";
+            }
+
+            // Highlighting Source Type 
+            let typeBadge = "";
+            let rowClass = "";
+            if (x.SourceType === "Mal Kabul") {
+                typeBadge = `<span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 py-1 px-2"><i class="bi bi-box-seam me-1"></i>Mal Kabul</span>`;
+                rowClass = "table-info table-opacity-5";
+            } else if (x.SourceType === "Etiket") {
+                typeBadge = `<span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 py-1 px-2"><i class="bi bi-tag-fill me-1"></i>Etiket / Stok</span>`;
+            } else if (x.SourceType === "Kesim" || x.SourceType === "Slaughter") {
+                let breedInfo = x.AnimalBreed;
+                if (!breedInfo && x.StockName) {
+                    let stockUpper = x.StockName.toUpperCase();
+                    if (stockUpper.includes("KUZU") || stockUpper.includes("KOYUN") || stockUpper.includes("KÜÇÜKBAŞ")) {
+                        breedInfo = "Kuzu";
+                    } else if (stockUpper.includes("DANA") || stockUpper.includes("SIĞIR") || stockUpper.includes("DÜVE") || stockUpper.includes("BÜYÜKBAŞ") || stockUpper.includes("TOSUN")) {
+                        breedInfo = "Dana";
+                    }
+                }
+                if (!breedInfo) {
+                    breedInfo = "Slaughter";
+                }
+                typeBadge = `<span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25 py-1 px-2"><i class="bi bi-activity me-1"></i>${breedInfo}</span>`;
+                rowClass = "table-danger table-opacity-5";
+            } else if (x.SourceType === "Üretim") {
+                typeBadge = `<span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 py-1 px-2"><i class="bi bi-hammer me-1"></i>Kendi Üretim</span>`;
+                rowClass = "table-warning table-opacity-5";
+            } else if (x.SourceType === "Sevkiyat") {
+                typeBadge = `<span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 py-1 px-2"><i class="bi bi-truck me-1"></i>Sevkiyat</span>`;
+                rowClass = "table-primary table-opacity-5";
+            } else {
+                typeBadge = `<span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 py-1 px-2"><i class="bi bi-pie-chart-fill me-1"></i>Anlık Stok</span>`;
+            }
+
+            // If quantity is 0 or less, override row styles and badge classes to show empty stock state
+            let isZeroStock = (x.Quantity <= 0);
+            let qtyBadgeClass = "bg-light text-dark border";
+            let qtyText = `${x.Quantity.toLocaleString('tr-TR')} Kg`;
+            if (isZeroStock) {
+                rowClass = "table-danger bg-danger bg-opacity-10 border-danger border-opacity-20 opacity-75 text-danger-emphasis";
+                qtyBadgeClass = "bg-danger text-white border-danger animate-pulse";
+                qtyText = `0 Kg <span class="badge bg-warning text-dark ms-1.5 px-1.5 py-0.5" style="font-size: 0.65rem; border: 1px solid rgba(0,0,0,0.15);"><i class="bi bi-exclamation-triangle-fill"></i> TÜKENDİ</span>`;
+            }
+
+            // Determine Shipment Detail
+            let sevkiyatCell = "";
+            if (x.SourceType === "Sevkiyat") {
+                let driverName = "-";
+                let plateNo = "-";
+                if (x.CompanyName && x.CompanyName.includes("Plaka:")) {
+                    let parts = x.CompanyName.split("Plaka:");
+                    if (parts.length > 1) {
+                        let subParts = parts[1].split(",");
+                        plateNo = subParts[0].trim();
+                        if (parts[1].includes("Şoför:")) {
+                            driverName = parts[1].split("Şoför:")[1].replace(")", "").trim();
+                        }
+                    }
+                }
+                
+                sevkiyatCell = `
+                    <div class="d-flex flex-column gap-1">
+                        <span class="badge bg-success text-white py-1 px-2.5 rounded-pill align-self-start">
+                            <i class="bi bi-check-circle-fill me-1"></i> Sevk Edildi
+                        </span>
+                        <div class="text-muted small font-monospace" style="font-size:0.75rem;">
+                            Plaka: <b>${plateNo}</b><br/>
+                            Şoför: <b>${driverName}</b><br/>
+                            Tarih: ${formatDate(x.CreatedAt)}
+                        </div>
+                    </div>
+                `;
+            } else {
+                let matchingShipments = appData.filter(s => s.SourceType === "Sevkiyat" && s.LotNo === x.LotNo);
+                if (matchingShipments.length > 0) {
+                    let totalShipped = matchingShipments.reduce((sum, item) => sum + item.Quantity, 0);
+                    sevkiyatCell = `
+                        <div class="d-flex flex-column gap-1">
+                            <span class="badge bg-warning text-dark py-1 px-2.5 rounded-pill align-self-start">
+                                <i class="bi bi-truck me-1"></i> Kısmi Sevk
+                            </span>
+                            <div class="text-muted small" style="font-size:0.75rem;">
+                                Sevk Edilen: <b>${totalShipped.toLocaleString('tr-TR')} Kg</b><br/>
+                                (${matchingShipments.length} Sevkiyat)
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    sevkiyatCell = `
+                        <span class="badge bg-light text-secondary py-1 px-2.5 border rounded-pill">
+                            <i class="bi bi-clock me-1"></i> Sevk Bekliyor
+                        </span>
+                    `;
+                }
+            }
+
+            // Render Actions
+            let actionsHtml = "";
+            if (x.SourceType === "Sevkiyat") {
+                actionsHtml = `
+                    <div class="d-flex flex-wrap gap-1">
+                        <a href="/Traceability/Path?lotNo=${encodeURIComponent(x.LotNo)}" class="btn btn-info text-white btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" title="Geriye Dönük İzlenebilirlik Yolculuğu">
+                            <i class="bi bi-diagram-3-fill"></i> Yolculuk / İzle
+                        </a>
+                        <button onclick="printLabel('${x.LotNo}')" class="btn btn-dark btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" title="Sevkiyat Barkodunu / Etiketini Yazdır">
+                            <i class="bi bi-printer-fill"></i> Belge / Barkod
+                        </button>
+                    </div>
+                `;
+            } else {
+                actionsHtml = `
+                    <div class="d-flex flex-wrap gap-1">
+                        <a href="/Traceability/Path?lotNo=${encodeURIComponent(x.LotNo)}" class="btn btn-info text-white btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" title="Geriye Dönük İzlenebilirlik Yolculuğu">
+                            <i class="bi bi-diagram-3-fill"></i> Yolculuk / İzle
+                        </a>
+                        <button onclick="openShipmentModal('${x.LotNo}')" class="btn btn-outline-primary btn-sm fw-bold shadow-sm d-flex align-items-center gap-1" title="Sevkiyat Bilgilerini Gir ve Sevk Et">
+                            <i class="bi bi-truck text-primary"></i> Sevk Et
+                        </button>
+                        <button onclick="openProcessModal('${x.LotNo}', ${x.Quantity || 0})" class="btn btn-warning btn-sm" title="Parçala / Dilimle">✂️ Parçala</button>
+                        <button onclick="openStockBreakdown('${x.StockName}')" class="btn btn-outline-info btn-sm" title="Depo Bazlı Stok Görüntüle">
+                            <i class="bi bi-shop"></i>
+                        </button>
+                        <button onclick="printLabel('${x.LotNo}')" class="btn btn-dark btn-sm" title="Barkod Yazdır">🖨 Barkod</button>
+                        ${x.SourceType === "Etiket" 
+                            ? `<button onclick="sil('${x.LotNo}')" class="btn btn-danger btn-sm" title="Etiketi Sil"><i class="bi bi-trash-fill"></i> Sil</button>`
+                            : `<button class="btn btn-sm btn-outline-secondary" disabled title="Sadece manuel etiketler silinebilir"><i class="bi bi-lock-fill"></i> Kilitli</button>`
+                        }
+                        
+                        <div class="d-inline-block ms-2">
+                            <select class="form-select form-select-sm border-primary text-primary fw-bold" style="font-size:0.76rem; width:125px; padding-top:2px; padding-bottom:2px; cursor:pointer;" onchange="if(this.value) { openTransferModal('${x.LotNo}', this.value, '${x.Quantity || 0}'); this.value = ''; }">
+                                <option value="" class="text-muted">Hızlı Transfer</option>
+                                ${depoDropdownOptions}
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }
+
+            let breedBadge = "";
+            let itemBreed = x.AnimalBreed;
+            if (!itemBreed && x.StockName) {
+                let sUpper = x.StockName.toUpperCase();
+                if (sUpper.includes("KUZU") || sUpper.includes("KOYUN") || sUpper.includes("KÜÇÜKBAŞ")) {
+                    itemBreed = "Kuzu";
+                } else if (sUpper.includes("DANA") || sUpper.includes("SIĞIR") || sUpper.includes("DÜVE") || sUpper.includes("BÜYÜKBAŞ") || sUpper.includes("TOSUN")) {
+                    itemBreed = "Dana";
+                }
+            }
+            if (itemBreed) {
+                breedBadge = `<span class="badge bg-secondary bg-opacity-10 text-secondary border border-secondary border-opacity-25 py-0.5 px-1.5 ms-1.5 small font-normal" style="font-size: 0.72rem; vertical-align: middle;">${itemBreed}</span>`;
+            }
+
+            let anteMortemBtn = "";
+            if (x.KupeNo && x.KupeNo !== "-" && x.KupeNo !== "--") {
+                anteMortemBtn = `
+                    <button class="btn btn-sm btn-danger fw-bold shadow-sm d-flex align-items-center gap-1" onclick="showAnteMortem('${x.KupeNo}')">
+                        <i class="bi bi-heart-pulse-fill"></i> Muayene
+                    </button>
+                `;
+            } else {
+                anteMortemBtn = `<span class="text-muted small">-</span>`;
+            }
+
+            html += `
+            <tr class="${rowClass}">
+                <td style="text-align: center;">
+                    <input type="checkbox" class="form-check-input row-select-checkbox" data-lot="${x.LotNo}" onchange="onRowSelectChange()" style="cursor: pointer; transform: scale(1.1);" />
+                </td>
+                <td>
+                    <span class="text-primary font-monospace fw-bold" style="cursor: pointer; text-decoration: underline;" onclick="setLotSorgu('${x.LotNo}'); sorgula();">
+                        ${x.LotNo}
+                    </span>
+                </td>
+                <td>
+                    <div class="fw-bold text-dark d-flex align-items-center flex-wrap gap-1">
+                        <span>${x.StockName}</span>
+                        ${breedBadge}
+                    </div>
+                    <div class="text-muted small">${x.CompanyName || "-"}</div>
+                </td>
+                <td>
+                    <span class="badge ${qtyBadgeClass} py-1.5 px-2.5 fw-bold font-monospace fs-6">
+                        ${qtyText}
+                    </span>
+                </td>
+                <td>${typeBadge}</td>
+                <td>
+                    <span class="text-secondary"><i class="bi bi-geo-alt-fill text-muted me-1"></i>${depoAdi}</span>
+                </td>
+                <td>${sevkiyatCell}</td>
+                <td>
+                    ${actionsHtml}
+                </td>
+                <td>
+                    ${anteMortemBtn}
+                </td>
+            </tr>`;
+        });
+
+        $("#tableBody").html(html || "<tr><td colspan='9' class='text-center py-4 text-muted'>Gösterilecek kayıt bulunamadı.</td></tr>");
+        $("#toplamEtiket").text(filtered.length);
+        updateCounts();
+    }
+
+    function drawPivot() {
+        let type = $("#pivotType").val();
+        let rowKey = (type === 'urun') ? 'StockName' : 'DepoAdi';
+        let colKey = (type === 'urun') ? 'DepoAdi' : 'StockName';
+        
+        // Filter out empty rows/cols keys
+        let rows = [...new Set(appData.map(i => i[rowKey]))].filter(Boolean);
+        let cols = [...new Set(appData.map(i => i[colKey]))].filter(Boolean);
+        
+        let formattedRows = rows.map(r => {
+            if (type === 'urun') return r;
+            let d = depolar.find(x => (x.DepoId ?? x.depoId) == r || (x.DepoAdi ?? x.depoAdi) == r);
+            return d ? (d.DepoAdi ?? d.depoAdi) : r;
+        });
+
+        let formattedCols = cols.map(c => {
+            if (type === 'depo') return c;
+            let d = depolar.find(x => (x.DepoId ?? x.depoId) == c || (x.DepoAdi ?? x.depoAdi) == c);
+            return d ? (d.DepoAdi ?? d.depoAdi) : c;
+        });
+
+        let head = `<th>${type === 'urun' ? 'Ürün' : 'Depo'}</th>` + formattedCols.map(c => `<th>${c}</th>`).join('');
+        $("#pivotHead").html(head);
+        
+        let body = rows.map((r, rIdx) => {
+            let cells = cols.map((c, cIdx) => {
+                let sum = appData.filter(x => x[rowKey] == r && x[colKey] == c).reduce((a, b) => a + (b.Quantity || 0), 0);
+                return `<td>${sum > 0 ? sum.toLocaleString('tr-TR') + ' kg' : '-'}</td>`;
+            }).join('');
+            return `<tr><td><b>${formattedRows[rIdx]}</b></td>${cells}</tr>`;
+        }).join('');
+        $("#pivotBody").html(body);
+    }
+
+    $("#pivotType").on("change", function() { drawPivot(); });
+
+    $("#mainForm").submit(function(e){
+        e.preventDefault();
+        let selectedId = $("select[name='GoodsReceiptId']").val();
+        let data = {
+            GoodsReceiptId: Number(selectedId),
+            Quantity: Number($("input[name='Quantity']").val()),
+            DepoId: Number($("select[name='DepoId']").val())
+        };
+        $.ajax({
+            url: "/Label/Create",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(data),
+            success: function(res){ location.reload(); },
+            error: function(err) { alert("Hata: " + err.responseText); }
+        });
+    });
+
+    //////////////////////////////////////////////////////
+    // SORGULA (GELİŞTİRİLMİŞ İZLENEBİLİRLİK)
+    //////////////////////////////////////////////////////
+    function sorgula() {
+        currentPage = 1;
+        let lotNo = $("#lotSorgu").val().trim();
+        if (!lotNo) { alert("Lot gir ❗"); return; }
+
+        $.when(
+            $.get(`/api/Label/barcode/${encodeURIComponent(lotNo)}`),
+            $.get(`/api/Label/history/${encodeURIComponent(lotNo)}`)
+        ).done(function(barcodeRes, historyRes) {
+            let formatModalKg = function(v) {
+                if (v === undefined || v === null || isNaN(v)) return "0";
+                return Number(parseFloat(v).toFixed(3)).toString().replace(".", ",");
+            };
+
+            let data = barcodeRes[0];
+            let history = historyRes[0];
+
+            let kupeNo = data.kupeNo || data.KupeNo;
+            let reportPromise = $.Deferred();
+
+            if (kupeNo && kupeNo !== "--" && kupeNo !== "-") {
+                $.get(`/api/AnteMortemReport/ByKupeNo/${encodeURIComponent(kupeNo)}`)
+                    .done(function(report) {
+                        reportPromise.resolve(report);
+                    })
+                    .fail(function() {
+                        reportPromise.resolve(null);
+                    });
+            } else {
+                reportPromise.resolve(null);
+            }
+
+            let witnessSamplePromise = $.Deferred();
+            $.get(`/api/SahitNumuneApi/ByBatchNo/${encodeURIComponent(lotNo)}`)
+                .done(function(ws) {
+                    witnessSamplePromise.resolve(ws);
+                })
+                .fail(function() {
+                    let parentLotVal = data.parentLotNo || data.ParentLotNo;
+                    if (parentLotVal && parentLotVal !== lotNo) {
+                        $.get(`/api/SahitNumuneApi/ByBatchNo/${encodeURIComponent(parentLotVal)}`)
+                            .done(function(ws2) {
+                                witnessSamplePromise.resolve(ws2);
+                            })
+                            .fail(function() {
+                                witnessSamplePromise.resolve(null);
+                            });
+                    } else {
+                        witnessSamplePromise.resolve(null);
+                    }
+                });
+
+            let tempLogsPromise = $.Deferred();
+            $.get(`/api/Label/warehouse-temperatures/${encodeURIComponent(lotNo)}`)
+                .done(function(tempData) {
+                    tempLogsPromise.resolve(tempData);
+                })
+                .fail(function() {
+                    tempLogsPromise.resolve(null);
+                });
+
+            $.when(reportPromise, witnessSamplePromise, tempLogsPromise).done(function(report, ws, temps) {
+                let ingredientsHtml = "";
+                let ingredients = data.productionIngredients || data.ProductionIngredients;
+
+                if (ingredients && ingredients.length > 0) {
+                    ingredientsHtml = `
+                    <div class="mt-3 p-3 border rounded bg-light">
+                    <h6 class="text-primary border-bottom pb-2"><i class="bi bi-recipe"></i> Üretim Reçetesi (Kullanılan Hammaddeler)</h6>
+                    <table class="table table-sm table-hover mb-0" style="font-size: 0.85rem;">
+                    <thead>
+                    <tr>
+                    <th>Malzeme</th>
+                    <th>Lot/Batch</th>
+                    <th class="text-end">Miktar</th>
+                    </tr>
+                    </thead>
+                    <tbody>`;
+                    ingredients.forEach(i => {
+                        let iName = i.name || i.Name;
+                        let iBatch = i.batchNo || i.BatchNo;
+                        let iAmount = i.amount || i.Amount || 0;
+                        let iAmountFormatted = formatModalKg(iAmount);
+                        
+                        ingredientsHtml += `
+                        <tr>
+                        <td>${iName}</td>
+                        <td>
+                        <span class="text-primary" style="cursor:pointer; text-decoration:underline;"
+                        onclick="setLotSorgu('${iBatch}'); sorgula();">
+                        ${iBatch}
+                        </span>
+                        </td>
+                        <td class="text-end">${iAmountFormatted} Kg</td>
+                        </tr>`;
+                    });
+
+                    ingredientsHtml += `</tbody></table></div>`;
+                }
+
+                let stockName = data.stockName || data.StockName || "-";
+                let lot = data.lotNo || data.LotNo || "-";
+                let parentLotRaw = data.parentLotNo || data.ParentLotNo; // Kaynak Lot
+                let parentLot = parentLotRaw ? parentLotRaw.split(',')[0].trim() : null;
+                let qty = data.quantity || data.Quantity || 0;
+                let qtyFormatted = formatModalKg(qty);
+                let company = data.companyName || data.CompanyName || "-";
+                let rawExpiryDate = data.expiryDate || data.ExpiryDate;
+                let sktTarih = rawExpiryDate ? formatDate(rawExpiryDate) : "-";
+
+                let rawReceptionDate = data.receptionDate || data.ReceptionDate;
+                let rawSlaughterDate = data.slaughterDate || data.SlaughterDate;
+                let receptionHtml = rawReceptionDate ? `<li class="list-group-item"><b>Mal Kabul Tarihi:</b> ${formatDate(rawReceptionDate)}</li>` : "";
+                let slaughterHtml = rawSlaughterDate ? `<li class="list-group-item"><b>Kesim Tarihi:</b> ${formatDate(rawSlaughterDate)}</li>` : "";
+
+                let kupeNoHtml = "";
+                if (kupeNo && kupeNo !== "--" && kupeNo !== "-") {
+                    kupeNoHtml = `<li class="list-group-item"><b>Küpe Numarası:</b> <span class="badge bg-secondary font-mono">${kupeNo}</span></li>`;
+                }
+
+                let reportHtml = "";
+                if (report) {
+                    let rNo = report.muayene_no || report.MuayeneNo || report.muayeneNo || "-";
+                    let rDate = report.muayene_tarihi || report.MuayeneTarihi || report.muayeneTarihi;
+                    let rDateFormatted = rDate ? formatDate(rDate) : "-";
+                    let rVet = report.veteriner_ad_soyad || report.VeterinerAdSoyad || report.veterinerAdSoyad || "-";
+                    let rResult = report.sonuc || report.Sonuc || report.sonuc || "-";
+                    let rId = report.id || report.Id;
+
+                    reportHtml = `
+                    <li class="list-group-item list-group-item-info p-3 border-info border-2 my-2 rounded-2">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold text-info"><i class="bi bi-file-earmark-medical me-1"></i> Ante Mortem Muayene Raporu</span>
+                            <span class="badge bg-info text-white">${rResult}</span>
+                        </div>
+                        <div class="small text-dark mb-2">
+                            <div><b>Rapor/Muayene No:</b> ${rNo}</div>
+                            <div><b>Muayene Tarihi:</b> ${rDateFormatted}</div>
+                            <div><b>Veteriner Hekim:</b> ${rVet}</div>
+                        </div>
+                        <div>
+                            <a href="/AnteMortemReport/Details/${rId}" target="_blank" class="btn btn-xs btn-info text-white fw-bold py-1 px-2.5 rounded-2 shadow-sm" style="font-size: 0.75rem;">
+                                <i class="bi bi-eye"></i> Muayene Detayını Gör
+                            </a>
+                        </div>
+                    </li>
+                    `;
+                }
+
+                let witnessSampleHtml = "";
+                if (ws) {
+                    let wsId = ws.id || ws.Id;
+                    let wsProductName = ws.productName || ws.ProductName || "-";
+                    let wsStorageLocation = ws.storageLocation || ws.StorageLocation || "-";
+                    let wsQuantity = ws.quantity || ws.Quantity || 0;
+                    let wsSampleDate = ws.sampleDate || ws.SampleDate;
+                    let wsSampleDateFormatted = wsSampleDate ? formatDate(wsSampleDate) : "-";
+                    let wsExpiryDate = ws.expiryDate || ws.ExpiryDate;
+                    let wsExpiryDateFormatted = wsExpiryDate ? formatDate(wsExpiryDate) : "-";
+
+                    witnessSampleHtml = `
+                    <li class="list-group-item list-group-item-warning p-3 border-warning border-2 my-2 rounded-2" style="background-color: #fffbeb;">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="fw-bold text-warning" style="color: #b45309 !important;"><i class="bi bi-box-seam me-1"></i> Şahit Numune Takip Formu</span>
+                            <span class="badge bg-warning text-dark font-monospace">${wsQuantity.toLocaleString('tr-TR')} kg</span>
+                        </div>
+                        <div class="small text-dark mb-2">
+                            <div><b>Ürün Adı:</b> ${wsProductName}</div>
+                            <div><b>Saklama Konumu:</b> ${wsStorageLocation}</div>
+                            <div><b>Numune Tarihi:</b> ${wsSampleDateFormatted}</div>
+                            <div><b>Son Kullanma Tarihi (SKT):</b> ${wsExpiryDateFormatted}</div>
+                        </div>
+                        <div>
+                            <a href="/SahitNumune/Update/${wsId}" target="_blank" class="btn btn-xs btn-warning text-dark fw-bold py-1 px-2.5 rounded-2 shadow-sm" style="font-size: 0.75rem; background-color: #f59e0b; border-color: #f59e0b;">
+                                <i class="bi bi-pencil-square"></i> Şahit Numuneyi Düzenle / Gör
+                            </a>
+                        </div>
+                    </li>
+                    `;
+                }
+
+                let warehouseTempHtml = "";
+                if (temps) {
+                    let hasLogs = temps.hasLogs || temps.HasLogs;
+                    let logsList = temps.logs || temps.Logs || [];
+                    let dName = temps.depoAdi || temps.DepoAdi || "Bilinmeyen Depo";
+                    let dId = temps.depoId || temps.DepoId;
+                    let rawTDate = temps.targetDate || temps.TargetDate;
+                    let formattedTDate = rawTDate ? formatDate(rawTDate) : "-";
+                    let shortTDate = rawTDate ? rawTDate.substring(0, 10) : "";
+
+                    if (hasLogs && logsList.length > 0) {
+                        let rowsHtml = "";
+                        logsList.forEach(l => {
+                            let hr = l.saat || l.Saat || 0;
+                            let tempVal = l.sicaklik !== undefined ? l.sicaklik : (l.Sicaklik !== undefined ? l.Sicaklik : 0);
+                            let humVal = l.nem !== undefined ? l.nem : (l.Nem !== undefined ? l.Nem : null);
+                            let note = l.aciklama || l.Aciklama || "-";
+                            let isCritical = tempVal > 4;
+                            let badgeC = isCritical ? "bg-danger" : "bg-success";
+                            let humStr = humVal !== null ? `%${humVal}` : "-";
+
+                            rowsHtml += `
+                            <tr>
+                                <td class="font-monospace fw-bold">${hr.toString().padStart(2, '0')}:00</td>
+                                <td><span class="badge ${badgeC} font-monospace">${Number(tempVal).toFixed(1)} °C</span></td>
+                                <td class="font-monospace text-info">${humStr}</td>
+                                <td class="text-xs text-muted text-truncate" style="max-width: 120px;" title="${note}">${note}</td>
+                            </tr>`;
+                        });
+
+                        warehouseTempHtml = `
+                        <li class="list-group-item list-group-item-danger p-3 border-danger border-2 my-2 rounded-2" style="background-color: #fef2f2;">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-danger d-flex align-items-center" style="color: #b91c1c !important;">
+                                    <i class="bi bi-thermometer-snow me-1.5 fs-5"></i> Depo Sıcaklık Takip Kayıtları
+                                </span>
+                                <span class="badge bg-danger text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">${formattedTDate}</span>
+                            </div>
+                            <div class="small text-dark mb-2">
+                                <div><b>Depo Adı:</b> ${dName}</div>
+                            </div>
+                            <div class="table-responsive bg-white rounded border p-1" style="max-height: 155px; overflow-y: auto;">
+                                <table class="table table-sm table-hover align-middle mb-0 text-dark" style="font-size: 0.75rem;">
+                                    <thead>
+                                        <tr class="text-secondary" style="font-size: 0.65rem;">
+                                            <th>Saat</th>
+                                            <th>Sıcaklık</th>
+                                            <th>Nem</th>
+                                            <th>Açıklama</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        ${rowsHtml}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="mt-2 text-end">
+                                <a href="/DepoSicaklik/Index?depoId=${dId}&date=${shortTDate}" target="_blank" class="btn btn-xs btn-danger text-white fw-bold py-1 px-2.5 rounded-2 shadow-sm" style="font-size: 0.75rem; background-color: #dc2626; border-color: #dc2626;">
+                                    <i class="bi bi-pencil-square"></i> Sıcaklık Girişlerini Yönet
+                                </a>
+                            </div>
+                        </li>
+                        `;
+                    } else {
+                        warehouseTempHtml = `
+                        <li class="list-group-item list-group-item-secondary p-3 border-secondary border-dashed my-2 rounded-2 bg-light bg-opacity-70">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="fw-bold text-secondary d-flex align-items-center">
+                                    <i class="bi bi-thermometer-half me-1.5 fs-5 text-muted"></i> Depo Sıcaklık Kaydı Yok ❌
+                                </span>
+                                <span class="badge bg-secondary text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">${formattedTDate}</span>
+                            </div>
+                            <div class="small text-muted mb-2">
+                                <strong>${dName}</strong> için bu tarihte saatlik sıcaklık/nem takibi kaydı girilmemiş.
+                            </div>
+                            <div>
+                                <a href="/DepoSicaklik/Index?depoId=${dId}&date=${shortTDate}" target="_blank" class="btn btn-xs btn-outline-secondary fw-bold py-1 px-2.5 rounded-2 d-inline-flex align-items-center gap-1" style="font-size: 0.75rem;">
+                                    <i class="bi bi-plus-circle"></i> Sıcaklık Kaydı Girişi Yap
+                                </a>
+                            </div>
+                        </li>
+                        `;
+                    }
+                }
+
+                // İzlenebilirlik Satırı (Eğer ürün parçalanmışsa görünür)
+                let parentHtml = parentLot
+                    ? `<li class="list-group-item list-group-item-warning d-flex justify-content-between align-items-center">
+                    <span><b>Kaynak Lot:</b> ${parentLot}</span>
+                    <button class="btn btn-sm btn-dark" onclick="setLotSorgu('${parentLot}'); sorgula();">Kaynağı Gör</button>
+                    </li>`
+                    : "";
+
+                // Sevkiyat Bilgileri
+                let shipmentHtml = "";
+                if (data.hasShipment || data.HasShipment) {
+                    let sCust = data.shipmentCustomerName || data.ShipmentCustomerName || "-";
+                    let rawSDate = data.shipmentDate || data.ShipmentDate;
+                    let sDate = rawSDate ? formatDate(rawSDate) : "-";
+                    let sQty = data.shipmentQuantity || data.ShipmentQuantity || 0;
+                    let sQtyFormatted = formatModalKg(sQty);
+                    let sDriver = data.shipmentDriverName || data.ShipmentDriverName || "-";
+                    let sPlate = data.shipmentNumberPlate || data.ShipmentNumberPlate || "-";
+
+                    shipmentHtml = `
+                    <li class="list-group-item list-group-item-success d-flex justify-content-between align-items-center">
+                        <span><b>Müşteri Sevkiyatı:</b> Mevcut ✅</span>
+                    </li>
+                    <li class="list-group-item"><b>Sevk Edilen Müşteri:</b> ${sCust}</li>
+                    <li class="list-group-item"><b>Sevk Tarihi:</b> ${sDate}</li>
+                    <li class="list-group-item"><b>Sevk Miktarı:</b> ${sQtyFormatted} kg</li>
+                    <li class="list-group-item"><b>Sevkiyat Sürücü / Plaka:</b> ${sDriver} / ${sPlate}</li>
+                    `;
+                }
+
+                let sorumluHtml = "";
+                let finalSorumlu = data.sorumlu || data.Sorumlu;
+                if (finalSorumlu) {
+                    sorumluHtml = `
+                    <li class="list-group-item list-group-item-warning py-2.5">
+                        <span class="fw-bold text-amber-800">
+                            <i class="bi bi-person-badge-fill me-1"></i> İzlenebilirlik Sorumlusu:
+                        </span> 
+                        <span class="badge bg-warning text-dark font-monospace fw-bold ms-1" style="font-size: 0.85rem;">${finalSorumlu}</span>
+                    </li>`;
+                }
+
+                let html = `
+                <li class="list-group-item bg-light"><b>Ürün:</b> ${stockName}</li>
+                <li class="list-group-item bg-light"><b>Lot:</b> ${lot}</li>
+                ${parentHtml}
+                <li class="list-group-item bg-light"><b>Kg:</b> ${qtyFormatted} kg</li>
+                <li class="list-group-item"><b>Firma:</b> ${company}</li>
+                <li class="list-group-item"><b>SKT:</b> ${sktTarih}</li>
+                ${sorumluHtml}
+                ${receptionHtml}
+                ${slaughterHtml}
+                ${kupeNoHtml}
+                ${reportHtml}
+                ${witnessSampleHtml}
+                ${warehouseTempHtml}
+                ${shipmentHtml}
+                
+                ${ingredientsHtml} <!-- Üretim Reçetesi -->
+
+                <div class="mt-3 mb-2 p-1 bg-info bg-opacity-10 border border-info border-opacity-15 rounded-3 text-center">
+                    <a href="/Traceability/Path?lotNo=${encodeURIComponent(lot)}" class="btn btn-info text-white w-100 py-2.5 fw-bold rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2">
+                        <i class="bi bi-diagram-3-fill fs-5"></i> Geriye Dönük Detaylı İzle <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+
+                <hr>
+                <h6>Hareket Geçmişi:</h6>
+                `;
+
+                if(Array.isArray(history) && history.length > 0) {
+                    history.forEach((h, index) => {
+                        let hIslem = h.islem || h.Islem || "Transfer";
+                        let hQty = h.quantity || h.Quantity || 0;
+                        let hQtyFormatted = formatModalKg(hQty);
+                        let hStock = h.stockName || h.StockName || "-";
+                        let hDepo = h.depoAdi || h.DepoAdi || "-";
+                        let hTarih = h.tarih || h.Tarih;
+                        let hSorumlu = h.sorumlu || h.Sorumlu;
+                        let hSicaklik = h.sicaklik !== undefined ? h.sicaklik : (h.Sicaklik !== undefined ? h.Sicaklik : null);
+                        
+                        let isShipment = hIslem === "Sevkiyat" || hIslem === "Çıkış" || (typeof hDepo === "string" && hDepo.startsWith("Sevk:"));
+                        if (parentLot && index === history.length - 1 && !isShipment) {
+                            hIslem = "Parçalama / Giriş";
+                        }
+
+                        let icon = "📦";
+                        let badgeClass = "bg-primary";
+                        if (hIslem === "Sevkiyat" || hIslem === "Çıkış" || isShipment) {
+                            hIslem = "Çıkış";
+                            icon = "🚚";
+                            badgeClass = "bg-danger";
+                        }
+                                                    
+                        let sorumluText = hSorumlu ? `<br/><small class="text-amber-700 fw-bold"><i class="bi bi-person-badge"></i> Sorumlu: ${hSorumlu}</small>` : "";
+                        let sicaklikText = (hSicaklik !== null && hSicaklik !== undefined && hSicaklik !== "") ? 
+                            `<br/><small class="text-primary fw-bold"><i class="bi bi-thermometer"></i> Sıcaklık: ${Number(hSicaklik).toFixed(1)} °C</small>` : 
+                            `<br/><small class="text-muted fw-bold"><i class="bi bi-thermometer"></i> Sıcaklık: Ölçüm yapılmadı</small>`;
+
+                        html += `
+                        <li class="list-group-item">
+                        <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                        <b>${hIslem}</b><br/>
+                        <small>Ürün: ${hStock}</small>
+                        ${sorumluText}
+                        ${sicaklikText}
+                        ${(h.productionIngredients && Array.isArray(h.productionIngredients)) ? `<br/><small class="text-secondary fw-bold"><i class="bi bi-file-earmark-text"></i> Reçete:<br/> ${h.productionIngredients.map(i => `${i.name} (${i.amount} kg)`).join(', ')}</small>` : (h.ingredients ? `<br/><small class="text-secondary fw-bold"><i class="bi bi-file-earmark-text"></i> Reçete: ${h.ingredients}</small>` : '')}
+                        </div>
+                        <div class="text-end">
+                        <span class="badge ${badgeClass}">${hQtyFormatted} Kg</span><br/>
+                        <small>${icon} ${hDepo}</small>
+                        </div>
+                        </div>
+                        <div class="mt-1 text-muted small text-end">
+                        🕒 ${hTarih ? new Date(hTarih).toLocaleString("tr-TR") : "-"}
+                        </div>
+                        </li>`;
+                    });
+                } else {
+                    html += `<li class="list-group-item">Geçmiş kayıt bulunamadı.</li>`;
+                }
+
+                $("#historyList").html(html);
+                let modal = new bootstrap.Modal(document.getElementById('historyModal'));
+                modal.show();
+
+                $("#btnPrintFromModal").off("click").on("click", () => printLabel(lot));
+            });
+        })
+        .fail(function() {
+            alert("Lot bilgisi bulunamadı! ❌");
+        });
+    }
+    
+    function sil(lotNo){
+        if(!confirm("Bu etiketi silmek istediğinize emin misiniz?")) return;
+        $.ajax({
+            url: "/Label/Delete?lotNo=" + lotNo,
+            type: "POST",
+            success: function(res){ location.reload(); }
+        });
+    }
+
+    function transfer(lotNo, depoId, currentQuantity = ""){
+        openTransferModal(lotNo, depoId, currentQuantity);
+    }
+
+    function openTransferModal(lotNo, depoId, currentQuantity = "") {
+        let depo = depolar.find(d => (d.DepoId ?? d.depoId) == depoId);
+        let depoName = depo ? (depo.DepoAdi ?? depo.depoAdi) : "Bilinmeyen Depo";
+
+        $("#transferOrigLotNo").val(lotNo);
+        $("#transferTargetDepoId").val(depoId);
+        $("#transferLotNoInput").val(lotNo);
+        $("#transferTargetDepoName").val(depoName);
+        $("#transferQuantityInput").val(currentQuantity);
+
+        // Fetch current product name for this lotNo
+        let item = appData.find(x => x.LotNo === lotNo);
+        let stockName = item ? (item.StockName ?? item.stockName) : "";
+        $("#transferProductNameInput").val(stockName);
+        $("#transferProductNameSuggestions").hide().empty();
+
+        new bootstrap.Modal(document.getElementById('transferModal')).show();
+    }
+
+    function confirmTransfer() {
+        let origLotNo = $("#transferOrigLotNo").val();
+        let depoId = $("#transferTargetDepoId").val();
+        let newLotNo = $("#transferLotNoInput").val().trim();
+        let qtyVal = $("#transferQuantityInput").val();
+        let quantityVal = qtyVal ? parseFloat(qtyVal) : null;
+        let productNameVal = $("#transferProductNameInput").val().trim();
+
+        if (!newLotNo) {
+            alert("Lütfen geçerli bir Lot No giriniz ❗");
+            return;
+        }
+
+        $.ajax({
+            url: "/Label/Transfer",
+            type: "POST",
+            data: {
+                LotNo: origLotNo,
+                DepoId: depoId,
+                NewLotNo: newLotNo,
+                Quantity: quantityVal,
+                StockName: productNameVal
+            },
+            success: function(res) {
+                alert("Transfer ve Lot güncelleme işlemi başarıyla tamamlandı. 👍");
+                location.reload();
+            },
+            error: function(err) {
+                alert("Hata oluştu: " + (err.responseText || "İşlem başarısız"));
+            }
+        });
+    }
+
+    // Handlers for dynamic Ürün Adı search/filter suggestions
+    $(document).ready(function() {
+        let productsList = [];
+        if (typeof appData !== 'undefined' && Array.isArray(appData)) {
+            // Distinct list from loaded appData
+            productsList = [...new Set(appData.map(x => x.StockName || x.stockName).filter(Boolean))];
+        }
+        // General fallback/defaults popular in this app context
+        let defaults = ["DANA KARKAS", "KUZU KARKAS", "DANA KIYMA", "KUZU İNCİK", "DANA PİRZOLA", "KUZU GERDAN", "KUŞBAŞI DANA"];
+        defaults.forEach(d => {
+            if (!productsList.includes(d)) {
+                productsList.push(d);
+            }
+        });
+
+        // Event for keyboard input or focus
+        $(document).on('input focus', '#transferProductNameInput', function() {
+            let query = $(this).val().trim().toLowerCase();
+            let suggestionsBox = $("#transferProductNameSuggestions");
+            
+            // Filters based on search query
+            let filtered = productsList.filter(p => p.toLowerCase().includes(query));
+            
+            if (filtered.length === 0) {
+                suggestionsBox.hide().empty();
+                return;
+            }
+            
+            let html = "";
+            filtered.forEach(p => {
+                html += `<button type="button" class="list-group-item list-group-item-action border-0 text-start text-dark fw-semibold" data-val="${p}">${p}</button>`;
+            });
+            
+            suggestionsBox.html(html).show();
+        });
+
+        // When selection occurs
+        $(document).on('click', '#transferProductNameSuggestions .list-group-item', function(e) {
+            e.preventDefault();
+            let val = $(this).attr('data-val');
+            $("#transferProductNameInput").val(val);
+            $("#transferProductNameSuggestions").hide().empty();
+        });
+
+        // Close when clicking outside product search field/suggestions
+        $(document).click(function(e) {
+            if (!$(e.target).closest('#transferProductNameInput, #transferProductNameSuggestions').length) {
+                $("#transferProductNameSuggestions").hide();
+            }
+        });
+    });
+
+    let parentLots = [];
+
+    function renderParentLotTags() {
+        $("#parentLotTagsContainer").empty();
+        parentLots.forEach(lot => {
+            $("#parentLotTagsContainer").append(`
+                <span class="badge bg-warning text-dark d-flex align-items-center gap-1 rounded-pill px-2 py-1">
+                    ${lot}
+                    <i class="bi bi-x-circle-fill text-dark cursor-pointer" onclick="removeParentLotTag('${lot}')"></i>
+                </span>
+            `);
+        });
+    }
+
+    function removeParentLotTag(lot) {
+        parentLots = parentLots.filter(l => l !== lot);
+        renderParentLotTags();
+    }
+
+    function addParentLotTag(lot) {
+        lot = lot.trim();
+        if (lot && !parentLots.includes(lot)) {
+            parentLots.push(lot);
+            renderParentLotTags();
+        }
+        $("#parentLotSelector").val("");
+    }
+
+    function loadActiveLots(filter = '') {
+        let breed = $('#pBreedFilter').val();
+        let url = '/api/Label/active-lots?filter=' + encodeURIComponent(filter);
+        if (breed) {
+            url += '&animalBreed=' + encodeURIComponent(breed);
+        }
+        $.get(url, function(data) {
+            let select = $('#parentLotSelector');
+            select.empty().append('<option value="">Lot seçiniz...</option>');
+            data.forEach(item => {
+                let displayName = item.lotNo + " - " + item.stockName;
+                let breed = item.animalBreed ? ` (${item.animalBreed})` : "";
+                
+                select.append(`<option value="${item.lotNo}" ${!item.isActive ? 'disabled' : ''}>
+                    ${displayName}${breed} ${!item.isActive ? '(Pasif)' : ''}
+                </option>`);
+            });
+        });
+    }
+
+    $(document).on('change', '#parentLotSelector', function() {
+        let val = $(this).val();
+        if(val) {
+            addParentLotTag(val);
+            $(this).val('');
+        }
+    });
+
+    $(document).on('input', '#urunSorgu', function() {
+        loadActiveLots($(this).val());
+    });
+
+    var currentParentQuantity = 0;
+
+    function openProcessModal(lotNo, quantity = 0) {
+        currentParentQuantity = quantity;
+        parentLots = [lotNo];
+        renderParentLotTags();
+        loadActiveLots($("#urunSorgu").val());
+        $("#yeniManuelLotNo").val(""); // Clean up manual lot no input
+        $("#yeniMuhafaza").val("TAZE"); // Reset muhafaza default
+        $("#yeniSorumlu").val("");
+        $("#yeniSorumluContainer").addClass("d-none");
+        
+        // Reset and hide the table container initially
+        $("#parçalaCokluScan").prop('checked', false);
+        $("#parcalamaRowsContainer").empty();
+        toggleParcalamaMultiMode();
+        
+        // Calculate initial SKT
+        if (typeof calculateProcessSkt === 'function') {
+            calculateProcessSkt();
+        }
+        
+        new bootstrap.Modal(document.getElementById('processModal')).show();
+    }
+
+    $(document).on('change', '#parçalaCokluScan', function() {
+        toggleParcalamaMultiMode();
+    });
+
+    function checkProcessUrunSorumlu() {
+        let isMulti = $("#parçalaCokluScan").is(":checked");
+        if (isMulti) {
+            // Hide global sorumlu
+            $("#yeniSorumluContainer").addClass("d-none");
+            $("#yeniSorumlu").val(""); // clear global
+
+            let hasAnyDoner = false;
+            $("#parcalamaRowsContainer tr").each(function() {
+                let rowUrun = ($(this).find(".parc-row-urun").val() || "").toUpperCase();
+                let rowIsDoner = rowUrun.includes("DANA DÖNER") || rowUrun.includes("DANA KIYMA DÖNER") || rowUrun.includes("DANA DONER") || rowUrun.includes("DANA KIYMA DONER");
+                let sorumluTd = $(this).find(".parc-row-sorumlu-td");
+                let sorumluSelect = $(this).find(".parc-row-sorumlu");
+
+                if (rowIsDoner) {
+                    hasAnyDoner = true;
+                    sorumluTd.removeClass("d-none");
+                } else {
+                    sorumluTd.addClass("d-none");
+                    sorumluSelect.val(""); // Clear selection if not Döner
+                }
+            });
+
+            if (hasAnyDoner) {
+                $(".parc-row-sorumlu-th").removeClass("d-none");
+            } else {
+                $(".parc-row-sorumlu-th").addClass("d-none");
+            }
+        } else {
+            // Single mode
+            $(".parc-row-sorumlu-th").addClass("d-none");
+            $(".parc-row-sorumlu-td").addClass("d-none");
+            $(".parc-row-sorumlu").val(""); // clear row selections
+
+            let val = ($("#yeniUrunAdi").val() || "").toUpperCase().trim();
+            let isDoner = val.includes("DANA DÖNER") || val.includes("DANA KIYMA DÖNER") || val.includes("DANA DONER") || val.includes("DANA KIYMA DONER");
+            if (isDoner) {
+                $("#yeniSorumluContainer").removeClass("d-none");
+            } else {
+                $("#yeniSorumluContainer").addClass("d-none");
+                $("#yeniSorumlu").val(""); // clear selection if not required
+            }
+        }
+    }
+
+    $(document).on('input change', '#yeniUrunAdi', function() {
+        checkProcessUrunSorumlu();
+    });
+    
+    $(document).on('change', '#processSelDropdown', function() {
+        setTimeout(checkProcessUrunSorumlu, 50);
+    });
+
+    function toggleParcalamaMultiMode() {
+        let isMulti = $("#parçalaCokluScan").is(":checked");
+        if (isMulti) {
+            // Hide single manual inputs
+            $("#yeniManuelLotNo").closest(".mb-3").find(".input-group").addClass("d-none");
+            $("#yeniMiktar").closest(".col-6").addClass("d-none");
+            // Show multi table list
+            $("#parçalaCokluTableContainer").removeClass("d-none");
+            if ($("#parcalamaRowsContainer tr").length === 0) {
+                addParcalamaRow();
+            }
+        } else {
+            // Show single manual inputs
+            $("#yeniManuelLotNo").closest(".mb-3").find(".input-group").removeClass("d-none");
+            $("#yeniMiktar").closest(".col-6").removeClass("d-none");
+            // Hide multi table list
+            $("#parçalaCokluTableContainer").addClass("d-none");
+        }
+        checkProcessUrunSorumlu();
+    }
+
+    function addParcalamaRow(lotNo = "") {
+        let idx = Date.now() + Math.random().toString(36).substr(2, 5);
+        let defaultUrun = $("#yeniUrunAdi").val() || "";
+
+        // Build product option list from anlikStokProducts
+        let urunOptions = `<option value="">Seçiniz...</option>`;
+        anlikStokProducts.forEach(function(pName) {
+            let isSelected = (pName === defaultUrun) ? "selected" : "";
+            urunOptions += `<option value="${pName}" ${isSelected}>${pName}</option>`;
+        });
+
+        let rowHtml = `
+        <tr id="parcRow_${idx}">
+            <td>
+                <input type="text" class="form-control form-control-sm font-monospace fw-bold parc-row-lot" value="${lotNo}" placeholder="Barkod / Lot girin...">
+            </td>
+            <td>
+                <select class="form-select form-select-sm fw-bold parc-row-urun text-muted" onchange="checkProcessUrunSorumlu()">
+                    ${urunOptions}
+                </select>
+            </td>
+            <td>
+                <input type="number" step="0.01" class="form-control form-control-sm text-primary fw-bold parc-row-qty" value="0.00" placeholder="0.00">
+            </td>
+            <td class="parc-row-sorumlu-td d-none" style="width: 150px;">
+                <select class="form-select form-select-sm fw-bold parc-row-sorumlu">
+                    <option value="">Seçiniz...</option>
+                    <option value="Fırat">Fırat</option>
+                    <option value="Kadir">Kadir</option>
+                    <option value="Ahmed">Ahmed</option>
+                </select>
+            </td>
+            <td class="text-center">
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 align-middle shadow-none border-0" onclick="$('#parcRow_${idx}').remove(); checkProcessUrunSorumlu();">
+                    <i class="bi bi-trash3-fill fs-6 text-danger"></i>
+                </button>
+            </td>
+        </tr>`;
+        $("#parcalamaRowsContainer").append(rowHtml);
+        checkProcessUrunSorumlu();
+    }
+
+    function confirmProcess() {
+        let isMulti = $("#parçalaCokluScan").is(":checked");
+        let itemsList = [];
+        let totalMiktar = 0;
+        
+        let yeniUrun = ($("#yeniUrunAdi").val() || "").toUpperCase().trim();
+        let targetSorumluEl = $("#yeniSorumlu");
+        let sorumluVal = targetSorumluEl.val();
+        
+        if (yeniUrun.includes("DANA DÖNER") || yeniUrun.includes("DANA KIYMA DÖNER") || yeniUrun.includes("DANA DONER") || yeniUrun.includes("DANA KIYMA DONER")) {
+            if (!isMulti && !sorumluVal) {
+                alert("Seçilen ürün için lütfen geçerli bir İzlenebilirlik Sorumlusu seçiniz! ⚠️");
+                targetSorumluEl.focus();
+                return;
+            }
+        }
+
+        if (isMulti) {
+            let donerValid = true;
+            let productValid = true;
+            $("#parcalamaRowsContainer tr").each(function() {
+                let lNo = $(this).find(".parc-row-lot").val().trim();
+                let qty = parseFloat($(this).find(".parc-row-qty").val()) || 0;
+                let sorumluRowVal = $(this).find(".parc-row-sorumlu").val();
+                let pName = $(this).find(".parc-row-urun").val();
+
+                if (lNo) {
+                    if (!parentLots.includes(lNo)) { parentLots.push(lNo); }
+                    if (!pName) {
+                        productValid = false;
+                    }
+                    let rowUrunUpper = (pName || "").toUpperCase();
+                    let rowIsDoner = rowUrunUpper.includes("DANA DÖNER") || rowUrunUpper.includes("DANA KIYMA DÖNER") || rowUrunUpper.includes("DANA DONER") || rowUrunUpper.includes("DANA KIYMA DONER");
+                    
+                    if (rowIsDoner && !sorumluRowVal) {
+                        donerValid = false;
+                    }
+                    itemsList.push({
+                        LotNo: lNo,
+                        Quantity: qty,
+                        Sorumlu: sorumluRowVal,
+                        ProductName: pName
+                    });
+                    totalMiktar += qty;
+                }
+            });
+            if (!productValid) {
+                alert("Lütfen tüm satırlar için ürün seçiniz! ⚠️");
+                return;
+            }
+            if (!donerValid) {
+                alert("Döner ürünleri için lütfen her parti/satır için geçerli bir İzlenebilirlik Sorumlusu seçiniz! ⚠️");
+                return;
+            }
+            if (itemsList.length === 0) {
+                alert("Lütfen en az bir geçerli Lot No giriniz veya taratınız! ⚠️");
+                return;
+            }
+        } else {
+            totalMiktar = parseFloat($("#yeniMiktar").val()) || 0;
+            if (totalMiktar <= 0) {
+                alert("Lütfen geçerli bir miktar giriniz! ⚠️");
+                return;
+            }
+        }
+
+        if (totalMiktar > currentParentQuantity) {
+            if (!confirm(`Parçalanan miktar (${totalMiktar} Kg) ana lot miktarından (${currentParentQuantity} Kg) fazladır. Devam etmek istiyor musunuz?`)) {
+                return;
+            }
+        }
+
+        let data = {
+            ParentLotNos: parentLots,
+            YeniUrunAdi: $("#yeniUrunAdi").val(),
+            YeniMiktar: totalMiktar,
+            HedefDepoId: parseInt($("#hedefDepoId").val()),
+            ManuelLotNo: isMulti ? "" : $("#yeniManuelLotNo").val(),
+            Items: isMulti ? itemsList : null,
+            ExpiryDate: $("#yeniSkt").val() ? $("#yeniSkt").val() : null,
+            MuhafazaDurumu: $("#yeniMuhafaza").val(),
+            Sicaklik: (function() {
+                let sVal = $("#yeniSicaklik").val();
+                if (!sVal) return null;
+                let s = parseFloat(sVal);
+                if ($("#yeniMuhafaza").val() === "DONUK") {
+                    return -Math.abs(s);
+                }
+                return Math.abs(s);
+            })(),
+            Sorumlu: sorumluVal
+        };
+
+        $.ajax({
+            url: "/api/Label/process-label",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(data),
+            success: function(res) {
+                alert("Parçalama başarılı! Alt ürün lot(ları) başarıyla oluşturuldu. 👍");
+                location.reload();
+            },
+            error: function(err) {
+                alert("Hata: " + (err.responseText || "İşlem başarısız"));
+            }
+        });
+    }
+
+    let stockLists = @Html.Raw(Json.Serialize(ViewBag.Stocks ?? new List<object>()));
+    let anlikStokProducts = @Html.Raw(Json.Serialize(ViewBag.AnlikStokProducts ?? new List<string>()));
+    let selectedLotToPrint = null;
+
+    function openManualPrintModal() {
+        selectedLotToPrint = null;
+
+        // Reset info card with default manual values
+        $("#lblTopUretici").text("HÜSEYİN BAYIRBASI");
+        $("#lblTopCins").text("Dana");
+        $("#lblTopKesimTarihi").text(formatDate(new Date()));
+        $("#lblTopCanliAgirlik").text("-");
+        $("#lblTopKupeNo").text(getFormattedLotNo());
+        $("#slaughterInfoCard").show();
+
+        // Populate fields to defaults
+        $("#pLotNo").val(getFormattedLotNo());
+        $("#pProductNameInput").val("");
+        $("#pSelSearch").val("");
+        $("#pAnimalGroup").val(""); // reset animal group filter on manual open
+        filterProducts("");
+        
+        $("#pWeightInput").val("0.00");
+        $("#pDepoDropdown").val("1");
+
+        // Date ranges (Today & Today + 7 days)
+        let today = new Date().toISOString().substring(0, 10);
+        $("#pProdDateInput").val(today);
+
+        let expDate = new Date();
+        expDate.setDate(expDate.getDate() + 7);
+        let expStr = expDate.toISOString().substring(0, 10);
+        $("#pExpiryDateInput").val(expStr);
+
+        uLivePreview();
+
+        let printModal = new bootstrap.Modal(document.getElementById('printModal'));
+        printModal.show();
+    }
+
+    function getFormattedLotNo() {
+        let now = new Date();
+        let y = now.getFullYear();
+        let m = String(now.getMonth() + 1).padStart(2, '0');
+        let d = String(now.getDate()).padStart(2, '0');
+        let h = String(now.getHours()).padStart(2, '0');
+        let min = String(now.getMinutes()).padStart(2, '0');
+        return `${y}${m}${d}-${h}${min}`;
+    }
+
+    function searchMatch(text, keyword) {
+        if (!text) return false;
+        let t = text.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+        let k = keyword.replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+        return t.indexOf(k) !== -1;
+    }
+
+    function filterProducts(query) {
+        let q = query.toLowerCase().trim();
+        let selectDropdown = $("#pSelDropdown");
+        selectDropdown.empty().append('<option value="">Ürün Seçiniz...</option>');
+
+        let animalGroup = $("#pAnimalGroup").val() || "";
+
+        stockLists.forEach(function(s) {
+            let matchesQuery = (q === "" || s.stockName.toLowerCase().indexOf(q) !== -1);
+            if (matchesQuery) {
+                let show = true;
+                if (animalGroup === "buyukbas") {
+                    let sName = s.stockName;
+                    show = searchMatch(sName, "tosun") || 
+                           searchMatch(sName, "dana") || 
+                           searchMatch(sName, "inek") || 
+                           searchMatch(sName, "düve") || 
+                           searchMatch(sName, "sığır") || 
+                           searchMatch(sName, "manda") || 
+                           searchMatch(sName, "büyükbaş") || 
+                           searchMatch(sName, "büyük baş");
+                } else if (animalGroup === "kucukbas") {
+                    let sName = s.stockName;
+                    show = searchMatch(sName, "kuzu") || 
+                           searchMatch(sName, "koyun") || 
+                           searchMatch(sName, "tekke") || 
+                           searchMatch(sName, "teke") || 
+                           searchMatch(sName, "keçi") || 
+                           searchMatch(sName, "küçükbaş") || 
+                           searchMatch(sName, "küçük baş");
+                }
+                
+                if (show) {
+                    selectDropdown.append(`<option value="${s.id}">${s.stockName}</option>`);
+                }
+            }
+        });
+
+        // Auto select if there is only 1 match
+        if (q !== "" && selectDropdown.find('option').length === 2) {
+            selectDropdown.find('option').eq(1).prop('selected', true);
+            let txt = selectDropdown.find('option:selected').text();
+            $("#pProductNameInput").val(txt);
+            uLivePreview();
+        }
+    }
+
+    function filterProcessProducts(query) {
+        let q = query.toLowerCase().trim();
+        let selectDropdown = $("#processSelDropdown");
+        selectDropdown.empty().append('<option value="">Anlık Stoktan Seçiniz...</option>');
+
+        anlikStokProducts.forEach(function(pName) {
+            if (q === "" || pName.toLowerCase().indexOf(q) !== -1) {
+                selectDropdown.append(`<option value="${pName}">${pName}</option>`);
+            }
+        });
+
+        // Auto select if there is only 1 match
+        if (q !== "" && selectDropdown.find('option').length === 2) {
+            selectDropdown.find('option').eq(1).prop('selected', true);
+            let txt = selectDropdown.find('option:selected').val();
+            $("#yeniUrunAdi").val(txt);
+        }
+    }
+
+    function uLivePreview() {
+        let pName = $("#pProductNameInput").val() || $("#pSelDropdown option:selected").text() || "---";
+        if (pName.includes("---") || pName === "" || pName === "Ürün Seçiniz...") {
+            pName = "--";
+        }
+
+        // Update Cins dynamically based on selected product name
+        if (pName !== "--") {
+            let pNameUpper = pName.toUpperCase();
+            if (pNameUpper.indexOf("KUZU") !== -1 || pNameUpper.indexOf("KOYUN") !== -1) {
+                $("#lblTopCins").text("Kuzu");
+            } else if (pNameUpper.indexOf("DANA") !== -1 || pNameUpper.indexOf("SIĞIR") !== -1 || pNameUpper.indexOf("DÜVE") !== -1) {
+                $("#lblTopCins").text("Dana");
+            }
+        }
+
+        let weightVal = parseFloat($("#pWeightInput").val()) || 0;
+        let weightStr = weightVal.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        let lotNo = $("#pLotNo").val() || "--";
+        let activeDepo = $("#pDepoDropdown option:selected").text() || "Depo-1";
+        let companyName = $("#lblTopUretici").text() || "Tarsan";
+        let preservationVal = $("#shipPreservationType").val() || "SOĞUK";
+
+        let prodDateVal = $("#pProdDateInput").val();
+        let prodStr = prodDateVal ? formatDate(prodDateVal) : "-";
+
+        let expDateVal = $("#pExpiryDateInput").val();
+        let expStr = expDateVal ? formatDate(expDateVal) : "-";
+
+        // Set preview values
+        $("#lblProductName").text(pName);
+        
+        let specialProducts = ["KASAP KÖFTE-TAZE", "KAŞARLI KASAP KÖFTE", "DANA BURGER -TAZE"];
+        
+        if (specialProducts.includes(pName)) {
+            $("#lblIcindekiler").text("İçindekiler: " + ($("#pIcindekilerInput").val() || "")).show();
+            $("#lblAlerjen").text("Alerjen Bilgisi: " + ($("#pAlerjenInput").val() || "")).show();
+            
+            // Adjust labelDetailsContainer and others for special layout
+            $("#labelDetailsContainer").hide();
+            $(".qr-container").hide();
+        } else {
+            $("#lblIcindekiler").hide();
+            $("#lblAlerjen").hide();
+            
+            // Reset container position
+            $("#labelDetailsContainer").show().css("top", "15mm");
+            $(".qr-container").show();
+        }
+
+        if (prodStr !== "-") $("#lblProdDate").text(prodStr);
+        if (expStr !== "-") $("#lblExpiryDate").text(expStr);
+        $("#lblLotNo").text(lotNo);
+        $("#lblAmount").text(weightStr);
+        $("#lblDepo").text(activeDepo);
+        $("#lblPreservation").text(preservationVal);
+        $("#lblFirma").text(companyName);
+
+        // Update QR Code
+        let expFormat = expStr.replace(/\./g, '');
+        let qrData = `${companyName}|${pName}|${lotNo}|${weightVal.toFixed(2)}kg|${expFormat}|${activeDepo}|${preservationVal}`;
+        $("#qrCodeImg").attr("src", `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(qrData)}`);
+    }
+
+    function saveAndPrintLive() {
+        let stockName = $("#pProductNameInput").val();
+        if (!stockName || stockName === "" || stockName === "--") {
+            // Fallback to select
+            stockName = $("#pSelDropdown option:selected").text();
+        }
+        if (!stockName || stockName === "" || stockName === "Ürün Seçiniz...") {
+            alert("Lütfen bir ürün seçin veya girin. ⚠️");
+            return;
+        }
+
+        let qty = parseFloat($("#pWeightInput").val());
+        if (isNaN(qty) || qty <= 0) {
+            alert("Lütfen geçerli bir miktar (Kg) girin. ⚠️");
+            return;
+        }
+
+        let data = {
+            StockName: stockName,
+            Quantity: qty,
+            DepoId: parseInt($("#pDepoDropdown").val()) || 1,
+            LotNo: $("#pLotNo").val(),
+            CompanyName: $("#lblTopUretici").text() || "Tarsan",
+            ExpiryDate: $("#pExpiryDateInput").val() ? new Date($("#pExpiryDateInput").val() + "T12:00:00") : null,
+            CreatedAt: $("#pProdDateInput").val() ? new Date($("#pProdDateInput").val() + "T12:00:00") : null,
+            Icindekiler: $("#pIcindekilerInput").val(),
+            AlerjenBilgisi: $("#pAlerjenInput").val()
+        };
+
+        $("#btnSavePrint").html('<span class="spinner-border spinner-border-sm me-1"></span> Kaydediliyor...').prop('disabled', true);
+
+        $.ajax({
+            url: "/Label/CreateManual",
+            type: "POST",
+            contentType: "application/json",
+            data: JSON.stringify(data),
+            success: function(res) {
+                $("#btnSavePrint").html('<i class="bi bi-printer-fill me-1"></i> Kaydet ve Etiket Yazdır').prop('disabled', false);
+                if (res.success) {
+                    selectedLotToPrint = res.lotNo;
+                    alert("İşlem başarıyla kaydedildi! 🖨 Barkod çıktısı alınıyor.");
+                    bootstrap.Modal.getInstance(document.getElementById('printModal')).hide();
+                    location.reload();
+                } else {
+                    alert("Kayıt sırasında bir hata oluştu.");
+                }
+            },
+            error: function(err) {
+                $("#btnSavePrint").html('<i class="bi bi-printer-fill me-1"></i> Kaydet ve Etiket Yazdır').prop('disabled', false);
+                alert("Hata: " + (err.responseText || "Kaydedilemedi"));
+            }
+        });
+    }
+
+    function printLabel(lotNo) {
+        if (!lotNo) return;
+        selectedLotToPrint = lotNo;
+
+        // Fetch detailed info to populate the 55x40mm preview
+        $.get(`/api/Label/barcode/${encodeURIComponent(lotNo)}`)
+            .done(function(item) {
+                let pName = item.stockName || item.StockName || "---";
+                let qty = item.quantity || item.Quantity || 0;
+                let lot = item.lotNo || item.LotNo || lotNo;
+                let cName = item.companyName || item.CompanyName || "Tarsan";
+                
+                let expStr = "";
+                if (item.expiryDate || item.ExpiryDate) {
+                    expStr = (item.expiryDate || item.ExpiryDate).substring(0, 10);
+                }
+
+                let prodStr = "";
+                let slDate = item.slaughterDate || item.SlaughterDate;
+                if (slDate) {
+                    prodStr = slDate.substring(0, 10);
+                } else if (item.createdAt || item.CreatedAt) {
+                    prodStr = (item.createdAt || item.CreatedAt).substring(0, 10);
+                }
+
+                // Populate SLAUGHTER info card fields
+                $("#lblTopUretici").text(cName);
+                let breed = item.animalBreed || item.AnimalBreed || "Dana";
+                $("#lblTopCins").text(breed);
+                $("#lblTopKesimTarihi").text(formatDate(prodStr));
+                $("#lblTopCanliAgirlik").text(qty.toLocaleString('tr-TR') + " kg");
+                let kupeVal = item.kupeNo || item.KupeNo || lot || "---";
+                $("#lblTopKupeNo").text(kupeVal);
+                $("#slaughterInfoCard").show();
+
+                // Auto-detect group for pAnimalGroup select
+                let breedUpper = (breed || "").toUpperCase();
+                let pNameUpper = (pName || "").toUpperCase();
+                if (breedUpper.includes("KUZU") || breedUpper.includes("KOYUN") || breedUpper.includes("KEÇİ") || breedUpper.includes("TEKE") || breedUpper.includes("TEKKE") ||
+                    pNameUpper.includes("KUZU") || pNameUpper.includes("KOYUN") || pNameUpper.includes("KEÇİ") || pNameUpper.includes("TEKE") || pNameUpper.includes("TEKKE")) {
+                    $("#pAnimalGroup").val("kucukbas");
+                } else if (breedUpper.includes("DANA") || breedUpper.includes("TOSUN") || breedUpper.includes("İNEK") || breedUpper.includes("DÜVE") || breedUpper.includes("SIĞIR") ||
+                           pNameUpper.includes("DANA") || pNameUpper.includes("TOSUN") || pNameUpper.includes("İNEK") || pNameUpper.includes("DÜVE") || pNameUpper.includes("SIĞIR")) {
+                    $("#pAnimalGroup").val("buyukbas");
+                } else {
+                    $("#pAnimalGroup").val("");
+                }
+
+                // Set inputs on left side
+                $("#pLotNo").val(lot);
+                $("#pProductNameInput").val(pName);
+                
+                // Select stock option if match exists
+                $("#pSelDropdown option").each(function() {
+                    if ($(this).text() === pName) {
+                        $(this).prop('selected', true);
+                    }
+                });
+                
+                // Update preview with correct product name
+                $("#lblProductName").text(pName);
+
+                $("#pWeightInput").val(parseFloat(qty).toFixed(2));
+                $("#pDepoDropdown").val(item.depoId || item.DepoId || "1");
+                $("#pProdDateInput").val(prodStr);
+                $("#pExpiryDateInput").val(expStr);
+
+                // Update live preview
+                uLivePreview();
+
+                // Show Modal
+                let printModal = new bootstrap.Modal(document.getElementById('printModal'));
+                printModal.show();
+            })
+            .fail(function() {
+                alert("Etiket detayları alınırken bir hata oluştu.");
+            });
+    }
+
+    function testPrint() {
+        window.print();
+    }
+
+    async function printArgox() {
+        if (!selectedLotToPrint) {
+            alert("Lütfen önce bir etiket seçin.");
+            return;
+        }
+
+        if (!qz.websocket.isActive()) {
+            alert("QZ Tray bağlı değil. Lütfen 'Bağlan' butonuna basın.");
+            return;
+        }
+
+        let printerName = document.getElementById('printer-name').value || "Argox";
+
+        try {
+            const response = await fetch(`/api/LabelMvc/print-argox/${encodeURIComponent(selectedLotToPrint)}`, {
+                method: 'POST'
+            });
+            const data = await response.json();
+
+            if (data.success) {
+                console.log("Argox Command Generated:", data.command);
+                
+                // QZ Tray Printing
+                var config = qz.configs.create(printerName);
+                var printData = [
+                    { type: 'raw', format: 'command', flavor: 'plain', data: data.command }
+                ];
+
+                await qz.print(config, printData);
+                console.log("Print sent to QZ Tray");
+            } else {
+                throw new Error(data.message || "Bilinmeyen sunucu hatası.");
+            }
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Yazıcıya gönderilirken hata oluştu: " + error.message);
+        }
+    }
+
+    function copyPplbCommand() {
+        if (!selectedLotToPrint) {
+            alert("Lütfen önce bir etiket seçin.");
+            return;
+        }
+
+        fetch(`/api/LabelMvc/print-argox/${encodeURIComponent(selectedLotToPrint)}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                navigator.clipboard.writeText(data.command).then(() => {
+                    alert("PPLB Komutu başarıyla panoya kopyalandı! Raw Print aracı veya yerel printer servisi ile yazdırabilirsiniz.");
+                });
+            } else {
+                alert("Komut kopyalanamadı: " + (data.message || "Hata"));
+            }
+        })
+        .catch(err => {
+            alert("Bağlantı hatası: " + err.message);
+        });
+    }
+
+    function findPrinters() {
+        if (!qz.websocket.isActive()) {
+            alert("Lütfen önce QZ Tray'e bağlanın.");
+            return;
+        }
+        qz.printers.find().then(function(data) {
+            console.log("Available printers:", data);
+            alert("Sistemde Bulunan Yazıcılar:\n" + data.join("\n") + "\n\nKullanmak istediğiniz yazıcı adını kutucuğa yazın.");
+        }).catch(function(e) { console.error(e); });
+    }
+
+    function connectQZ(silent = false) {
+        if (qz.websocket.isActive()) {
+            updateQZStatus(true);
+            return;
+        }
+
+        qz.api.setPromiseType(function(promise) {
+            return new RSVP.Promise(promise);
+        });
+
+        qz.websocket.connect().then(() => {
+            updateQZStatus(true);
+            console.log("QZ Tray Connected");
+        }).catch(err => {
+            updateQZStatus(false);
+            console.error("QZ Tray Connection Error:", err);
+            if (!silent) {
+                alert("QZ Tray uygulamasına bağlanılamadı. Lütfen QZ Tray uygulamasının arka planda çalıştığından emin olun.");
+            }
+        });
+    }
+
+    function updateQZStatus(connected) {
+        const statusBadge = document.getElementById('qz-status');
+        if (statusBadge) {
+            if (connected) {
+                statusBadge.innerText = "Bağlı";
+                statusBadge.className = "badge bg-success";
+            } else {
+                statusBadge.innerText = "Bağlı Değil";
+                statusBadge.className = "badge bg-danger";
+            }
+        }
+    }
+
+    $(document).ready(function() {
+        updateUI();
+        
+        // Populate products dropdown init
+        filterProducts("");
+        
+        // Populate process products dropdown init
+        filterProcessProducts("");
+
+        // Set up double select bindings
+        $("#pSelDropdown").on('change', function() {
+            let txt = $("#pSelDropdown option:selected").text();
+            if ($(this).val() !== "") {
+                $("#pProductNameInput").val(txt);
+            } else {
+                $("#pProductNameInput").val("");
+            }
+            calculateLabelExpiryDate();
+        });
+
+        $("#pSelSearch").on('input', function() {
+            filterProducts($(this).val());
+        });
+
+        $("#pAnimalGroup").on('change', function() {
+            let animalGroup = $(this).val();
+            filterProducts($("#pSelSearch").val());
+            
+            if (animalGroup === "kucukbas") {
+                let foundOption = null;
+                $("#pSelDropdown option").each(function() {
+                    let optVal = $(this).val();
+                    if (optVal === "") return;
+                    let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                    if (optText.indexOf("karkas") !== -1 && optText.indexOf("sıcak") !== -1 && (optText.indexOf("küçükbaş") !== -1 || optText.indexOf("kucukbas") !== -1)) {
+                        foundOption = $(this);
+                        return false; 
+                    }
+                });
+                if (!foundOption) {
+                    $("#pSelDropdown option").each(function() {
+                        let optVal = $(this).val();
+                        if (optVal === "") return;
+                        let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                        if (optText.indexOf("karkas") !== -1 && (optText.indexOf("küçükbaş") !== -1 || optText.indexOf("kucukbas") !== -1)) {
+                            foundOption = $(this);
+                            return false; 
+                        }
+                    });
+                }
+                if (!foundOption) {
+                    $("#pSelDropdown option").each(function() {
+                        let optVal = $(this).val();
+                        if (optVal === "") return;
+                        let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                        if (optText.indexOf("kuzu karkas") !== -1) {
+                            foundOption = $(this);
+                            return false;
+                        }
+                    });
+                }
+                if (foundOption) {
+                    $("#pSelDropdown").val(foundOption.val()).trigger('change');
+                }
+            } else if (animalGroup === "buyukbas") {
+                let foundOption = null;
+                $("#pSelDropdown option").each(function() {
+                    let optVal = $(this).val();
+                    if (optVal === "") return;
+                    let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                    if (optText.indexOf("karkas") !== -1 && optText.indexOf("sıcak") !== -1 && (optText.indexOf("büyükbaş") !== -1 || optText.indexOf("buyukbas") !== -1)) {
+                        foundOption = $(this);
+                        return false; 
+                    }
+                });
+                if (!foundOption) {
+                    $("#pSelDropdown option").each(function() {
+                        let optVal = $(this).val();
+                        if (optVal === "") return;
+                        let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                        if (optText.indexOf("karkas") !== -1 && (optText.indexOf("büyükbaş") !== -1 || optText.indexOf("buyukbas") !== -1)) {
+                            foundOption = $(this);
+                            return false; 
+                        }
+                    });
+                }
+                if (!foundOption) {
+                    $("#pSelDropdown option").each(function() {
+                        let optVal = $(this).val();
+                        if (optVal === "") return;
+                        let optText = $(this).text().replace(/İ/g, 'i').replace(/I/g, 'ı').toLowerCase();
+                        if (optText.indexOf("dana karkas") !== -1) {
+                            foundOption = $(this);
+                            return false;
+                        }
+                    });
+                }
+                if (foundOption) {
+                    $("#pSelDropdown").val(foundOption.val()).trigger('change');
+                }
+            }
+        });
+
+        // Set up double select bindings for process modal
+        $("#processSelDropdown").on('change', function() {
+            let txt = $(this).val();
+            if (txt !== "") {
+                $("#yeniUrunAdi").val(txt);
+            } else {
+                $("#yeniUrunAdi").val("");
+            }
+            calculateProcessSkt();
+        });
+
+        $("#processSearch").on('input', function() {
+            filterProcessProducts($(this).val());
+        });
+
+        function calculateLabelExpiryDate() {
+            let pId = $("#pSelDropdown").val();
+            let pName = $("#pProductNameInput").val() || "";
+            let selectedStock = stockLists.find(s => s.Id == pId || s.id == pId || s.Id == parseInt(pId) || s.id == parseInt(pId));
+            if (!selectedStock && pName) {
+                selectedStock = stockLists.find(s => (s.StockName || s.stockName || "").toLowerCase() === pName.toLowerCase());
+            }
+
+            let preservationVal = $("#shipPreservationType").val() || "SOĞUK";
+            let prodDateVal = $("#pProdDateInput").val();
+            let refDate = prodDateVal ? new Date(prodDateVal) : new Date();
+
+            if (selectedStock) {
+                let rawGrup = (selectedStock.GrupName || selectedStock.grupName || selectedStock.Grup || selectedStock.grup || "").toUpperCase();
+                let normalizedGrup = rawGrup
+                    .replace(/İ/g, 'I')
+                    .replace(/ı/g, 'I')
+                    .replace(/Ş/g, 'S')
+                    .replace(/Ğ/g, 'G')
+                    .replace(/Ü/g, 'U')
+                    .replace(/Ö/g, 'O')
+                    .replace(/Ç/g, 'C')
+                    .trim();
+
+                const isMamulOrYarimamul = normalizedGrup.includes("MAMUL") || 
+                                           normalizedGrup.includes("YARI") || 
+                                           normalizedGrup.includes("YARIMAMUL");
+
+                if (isMamulOrYarimamul) {
+                    if (preservationVal.includes("DONUK")) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setMonth(refDate.getMonth() + 6);
+                        $("#pExpiryDateInput").val(futureDate.toISOString().substring(0, 10));
+                    } else if (preservationVal.includes("TAZE")) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setDate(refDate.getDate() + 7);
+                        $("#pExpiryDateInput").val(futureDate.toISOString().substring(0, 10));
+                    }
+                    uLivePreview();
+                    return;
+                }
+            }
+
+            // Fallback default: set to +7 days
+            let futureDate = new Date(refDate);
+            futureDate.setDate(refDate.getDate() + 7);
+            $("#pExpiryDateInput").val(futureDate.toISOString().substring(0, 10));
+            uLivePreview();
+        }
+
+        // Setup production date to auto calculate Expiry Date
+        $("#pProdDateInput").on('change', calculateLabelExpiryDate);
+        $("#shipPreservationType").on('change', calculateLabelExpiryDate);
+
+        function calculateProcessSkt() {
+            let pName = $("#yeniUrunAdi").val() || "";
+            let selectedStock = stockLists.find(s => (s.StockName || s.stockName || "").toLowerCase() === pName.toLowerCase());
+            let preservationVal = $("#yeniMuhafaza").val() || "TAZE";
+            let refDate = new Date();
+
+            if (selectedStock) {
+                let rawGrup = (selectedStock.GrupName || selectedStock.grupName || selectedStock.Grup || selectedStock.grup || "").toUpperCase();
+                let normalizedGrup = rawGrup
+                    .replace(/İ/g, 'I')
+                    .replace(/ı/g, 'I')
+                    .replace(/Ş/g, 'S')
+                    .replace(/Ğ/g, 'G')
+                    .replace(/Ü/g, 'U')
+                    .replace(/Ö/g, 'O')
+                    .replace(/Ç/g, 'C')
+                    .trim();
+
+                const isMamulOrYarimamul = normalizedGrup.includes("MAMUL") || 
+                                           normalizedGrup.includes("YARI") || 
+                                           normalizedGrup.includes("YARIMAMUL");
+
+                if (isMamulOrYarimamul) {
+                    if (preservationVal.includes("DONUK")) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setMonth(refDate.getMonth() + 6);
+                        $("#yeniSkt").val(futureDate.toISOString().substring(0, 10));
+                    } else if (preservationVal.includes("TAZE")) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setDate(refDate.getDate() + 7);
+                        $("#yeniSkt").val(futureDate.toISOString().substring(0, 10));
+                    }
+                    return;
+                }
+            }
+
+            // Fallback default: set to +7 days
+            let futureDate = new Date(refDate);
+            futureDate.setDate(refDate.getDate() + 7);
+            $("#yeniSkt").val(futureDate.toISOString().substring(0, 10));
+        }
+
+        $("#yeniMuhafaza").on('change', calculateProcessSkt);
+        $("#yeniUrunAdi").on('input', calculateProcessSkt);
+
+        // Auto-connect QZ Tray with a short delay
+        setTimeout(() => connectQZ(true), 1200);
+        
+        // Handle QR scanner standard forms like 'LOT:xyz;...'
+        $("#lotSorgu").on('input', function() {
+            let val = $(this).val().trim();
+            if (val.indexOf('|') !== -1) {
+                let parts = val.split('|');
+                if (parts.length >= 3) {
+                    let cleanLot = parts[2].trim();
+                    $(this).val(cleanLot);
+                    sorgula();
+                }
+            } else if (val.startsWith("LOT:")) {
+                let cleanLot = val.split(';')[0].replace('LOT:', '').trim();
+                $(this).val(cleanLot);
+                sorgula();
+            }
+        });
+
+        // Trigger on Enter key press (useful for physical hardware barcode/QR scanners)
+        $("#lotSorgu").on('keypress', function(e) {
+            if (e.which === 13) {
+                e.preventDefault();
+                sorgula();
+            }
+        });
+
+        // Dynamic printer-friendly handling
+        window.addEventListener('beforeprint', function() {
+            let previewEl = document.getElementById('labelPreview');
+            let printModal = document.getElementById('printModal');
+            let isModalOpen = printModal && (printModal.classList.contains('show') || printModal.style.display === 'block');
+            
+            if (previewEl && isModalOpen) {
+                // Remove old print section if exists
+                let oldPrintSec = document.getElementById('print-section');
+                if (oldPrintSec) {
+                    oldPrintSec.remove();
+                }
+
+                // Create a clean container for printing
+                let printSec = document.createElement('div');
+                printSec.id = 'print-section';
+                
+                // Clone the preview element
+                let clone = previewEl.cloneNode(true);
+                clone.id = 'printLabelPreview';
+                
+                // Set explicit printer-friendly styles
+                clone.style.border = 'none';
+                clone.style.boxShadow = 'none';
+                clone.style.margin = '0';
+                clone.style.padding = '0';
+                clone.style.width = '55mm';
+                clone.style.height = '40mm';
+                clone.style.position = 'absolute';
+                clone.style.top = '0';
+                clone.style.left = '0';
+                clone.style.backgroundColor = 'white';
+                clone.style.color = 'black';
+                
+                printSec.appendChild(clone);
+                document.body.appendChild(printSec);
+
+                // Add class to body to trigger CSS hiding
+                document.body.classList.add('printing-active');
+            }
+        });
+
+        window.addEventListener('afterprint', function() {
+            let printSec = document.getElementById('print-section');
+            if (printSec) {
+                printSec.remove();
+            }
+            document.body.classList.remove('printing-active');
+        });
+    });
+
+    function toggleSelectAll(master) {
+        $("#tableBody .row-select-checkbox").prop("checked", master.checked);
+        onRowSelectChange();
+    }
+
+    function onRowSelectChange() {
+        let checkedBoxes = $("#tableBody .row-select-checkbox:checked");
+        let count = checkedBoxes.length;
+        
+        $("#bulkSelectedCount").text(count);
+        
+        let totalBoxes = $("#tableBody .row-select-checkbox").length;
+        $("#chkSelectAll").prop("checked", totalBoxes > 0 && count === totalBoxes);
+        
+        if (count > 0) {
+            $("#bulkTransferBar").fadeIn(200);
+        } else {
+            $("#bulkTransferBar").fadeOut(200);
+        }
+    }
+
+    function bulkShipment() {
+        let checkedBoxes = $("#tableBody .row-select-checkbox:checked");
+        let lots = [];
+        checkedBoxes.each(function() {
+            lots.push($(this).data('lot'));
+        });
+        
+        if (lots.length === 0) {
+            alert("Lütfen en az bir ürün seçiniz!");
+            return;
+        }
+        
+        window.location.href = "/Shipment/BulkCreateShipment?lotNos=" + lots.join(",");
+    }
+
+    function clearBulkSelection() {
+        $("#chkSelectAll").prop("checked", false);
+        $("#tableBody .row-select-checkbox").prop("checked", false);
+        onRowSelectChange();
+    }
+
+    function executeBulkTransfer() {
+        let depoId = $("#bulkTargetDepoId").val();
+        if (!depoId) {
+            alert("Lütfen transfer edilecek hedef depoyu seçiniz! ❗");
+            return;
+        }
+
+        let checkedBoxes = $("#tableBody .row-select-checkbox:checked");
+        let lotNos = [];
+        checkedBoxes.each(function() {
+            let lot = $(this).attr("data-lot");
+            if (lot) {
+                lotNos.push(lot);
+            }
+        });
+
+        if (lotNos.length === 0) {
+            alert("Hiçbir lot seçilmedi! ❗");
+            return;
+        }
+
+        let targetDepoName = $("#bulkTargetDepoId option:selected").text().trim();
+        if (!confirm(`${lotNos.length} adet ürünü "${targetDepoName}" deposuna toplu transfer etmek istediğinize emin misiniz?`)) {
+            return;
+        }
+
+        let $btn = $("#bulkTransferBar button").first();
+        let originalHtml = $btn.html();
+        $btn.prop("disabled", true).html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Transfer ediliyor...');
+
+        $.ajax({
+            url: "/Label/BulkTransfer",
+            type: "POST",
+            data: {
+                lotNos: lotNos,
+                depoId: parseInt(depoId)
+            },
+            success: function(res) {
+                alert("Toplu transfer işlemi başarıyla tamamlandı. 👍");
+                location.reload();
+            },
+            error: function(err) {
+                alert("Hata oluştu: " + (err.responseText || "İşlem başarısız"));
+                $btn.prop("disabled", false).html(originalHtml);
+            }
+        });
+    }
+</script>
+
+<!-- YAZDIRMA VE ÖNİZLEME MODALI (SPLIT DESIGN) -->
+<div class="modal fade" id="printModal" tabindex="-1" aria-labelledby="printModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="printModalLabel">
+                    <i class="bi bi-printer-fill text-white me-2"></i>Tartım ve Etiketleme Terminali
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat"></button>
+            </div>
+            
+            <div class="modal-body p-0">
+                <div class="row g-0">
+                    
+                    <!-- LEFT COLUMN: Tartım ve Etiket Bilgileri (Form) -->
+                    <div class="col-lg-7 p-4 border-end">
+                        <h4 class="text-primary fw-bold mb-3">Tartım ve Etiket Bilgileri</h4>
+                        
+                        <!-- Reference Lot / Slaughter Info Card -->
+                        <div id="slaughterInfoCard" class="card mb-3 border-secondary-subtle bg-light shadow-none">
+                            <div class="card-body p-3">
+                                <div class="row text-dark small">
+                                    <div class="col-6 mb-2">
+                                        <span class="text-muted fw-semibold">Üretici:</span>
+                                        <span id="lblTopUretici" class="fw-bold fs-6 text-dark ms-1">HÜSEYİN BAYIRBASI</span>
+                                    </div>
+                                    <div class="col-6 mb-2">
+                                        <span class="text-muted fw-semibold">Cins:</span>
+                                        <span id="lblTopCins" class="fw-bold fs-6 text-dark ms-1">Dana</span>
+                                    </div>
+                                    <div class="col-6 mb-2">
+                                        <span class="text-muted fw-semibold">Kesim Tarihi:</span>
+                                        <span id="lblTopKesimTarihi" class="fw-bold text-dark ms-1">-</span>
+                                    </div>
+                                    <div class="col-6 mb-2" style="display: none !important;">
+                                        <span class="text-muted fw-semibold">Canlı Ağırlık:</span>
+                                        <span id="lblTopCanliAgirlik" class="fw-bold text-dark ms-1">-</span>
+                                    </div>
+                                    <div class="col-12 border-top pt-2">
+                                        <span class="text-muted fw-semibold">Lot No (Küpe):</span>
+                                        <span id="lblTopKupeNo" class="fw-bold text-primary fs-6 ms-1">-</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lot no input -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">Lot No / Parti Barkodu</label>
+                            <div class="input-group shadow-sm">
+                                <input type="text" id="pLotNo" class="form-control" placeholder="Lot No..." oninput="uLivePreview()">
+                                <button type="button" class="btn btn-warning d-flex align-items-center justify-content-center" onclick="startCameraScanner('#pLotNo')" title="Loti Kamera ile Tara">
+                                    <i class="bi bi-camera-fill text-dark"></i> <span class="fw-bold text-dark ms-1 small">Tara</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Product Selection -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold small text-secondary">Ürün Seçimi (Stok Kartı)</label>
+                            <div class="input-group input-group-sm mb-1">
+                                <span class="input-group-text bg-light text-muted"><i class="bi bi-search"></i></span>
+                                <input type="text" id="pSelSearch" class="form-control" placeholder="Ürün ara...">
+                            </div>
+                            <!-- Büyükbaş / Küçükbaş Filtresi -->
+                            <div class="mb-1">
+                                <select id="pAnimalGroup" class="form-select form-select-sm border-primary fw-bold" style="background-color: #f0f7ff;">
+                                    <option value="">Hayvan Türü Seçiniz (Tümü)...</option>
+                                    <option value="buyukbas">🐂 Büyükbaş (Tosun, Dana, İnek, Düve...)</option>
+                                    <option value="kucukbas">🐏 Küçükbaş (Kuzu, Koyun, Tekke, Keçi...)</option>
+                                </select>
+                            </div>
+                            <select id="pSelDropdown" class="form-select">
+                                <option value="">Ürün Seçiniz...</option>
+                            </select>
+                            <input type="hidden" id="pProductNameInput">
+                        </div>
+
+                        <!-- Karkas Ağırlık Input -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark fs-5">Karkas Ağırlık (kg)</label>
+                            <input type="number" id="pWeightInput" step="0.01" class="form-control form-control-lg text-primary fw-bold" style="font-size: 2rem; border-color: #0d6efd;" value="0.00" oninput="uLivePreview()">
+                            <div class="form-text text-primary small mt-1">
+                                <i class="bi bi-info-circle-fill"></i> Tartım ünitesinden gelen değer buraya düşer. Manuel de yazabilirsiniz.
+                            </div>
+                        </div>
+
+                        <!-- Depo Seçimi ve Muhafaza Koşulu -->
+                        <div class="row mb-3">
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-secondary">Depo Seçimi</label>
+                                <select id="pDepoDropdown" class="form-select" onchange="uLivePreview()">
+                                    <option value="">Depo Seçiniz...</option>
+                                    @foreach (var d in depos)
+                                    {
+                                        <option value="@d.DepoId">@d.DepoAdi</option>
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-secondary">Muhafaza Koşulu</label>
+                                <select id="shipPreservationType" class="form-select" onchange="uLivePreview()">
+                                    <option value="SOĞUK">SOĞUK (+4 °C)</option>
+                                    <option value="DONUK">DONUK (-18 °C)</option>
+                                    <option value="TAZE">TAZE</option>
+                                    <option value="ÇÖZÜNMÜŞ">ÇÖZÜNMÜŞ</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Yazıcı Durumu -->
+                        <div class="mb-3 border rounded p-3 bg-white">
+                            <label class="form-label fw-bold text-secondary d-flex justify-content-between align-items-center mb-2">
+                                <span><i class="bi bi-printer text-primary me-1"></i> Yazıcı Durumu</span>
+                                <span id="qz-status" class="badge bg-danger">Bağlı Değil</span>
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light text-muted small">Cihaz:</span>
+                                <input type="text" id="printer-name" class="form-control" placeholder="Örn: Argox" value="Argox">
+                                <button class="btn btn-primary" type="button" onclick="connectQZ()">Bağlan</button>
+                                <button class="btn btn-outline-secondary" type="button" onclick="findPrinters()" title="Cihazları Ara"><i class="bi bi-search"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- Dates (Side-by-side) -->
+                        <div class="row mb-4">
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-secondary">Üretim Tarihi</label>
+                                <input type="date" id="pProdDateInput" class="form-control" onchange="uLivePreview()">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label fw-bold small text-secondary">SKT</label>
+                                <input type="date" id="pExpiryDateInput" class="form-control" onchange="uLivePreview()">
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label class="form-label fw-bold small text-secondary">İçindekiler</label>
+                                <textarea id="pIcindekilerInput" class="form-control" rows="2" oninput="uLivePreview()"></textarea>
+                            </div>
+                        </div>
+                        <div class="row mb-4">
+                            <div class="col-12">
+                                <label class="form-label fw-bold small text-secondary">Alerjen Bilgisi</label>
+                                <textarea id="pAlerjenInput" class="form-control" rows="2" oninput="uLivePreview()"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Buttons layout matching screen -->
+                        <div class="d-flex flex-column gap-2">
+                            <button type="button" id="btnSavePrint" class="btn btn-primary btn-lg py-3 fw-bold shadow-sm" onclick="saveAndPrintLive()">
+                                <i class="bi bi-check-circle-fill me-2"></i>Kaydet ve Etiket Yazdır
+                            </button>
+                            <button type="button" class="btn btn-dark btn-lg py-2.5 fw-semibold" onclick="printArgox()">
+                                <i class="bi bi-printer me-2"></i>Argox Yazıcıya Gönder
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary py-2" data-bs-dismiss="modal">
+                                <i class="bi bi-arrow-left me-1"></i>← Listeye Dön
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- RIGHT COLUMN: Preview -->
+                    <div class="col-lg-5 bg-light p-4 d-flex flex-column align-items-center justify-content-center border-start text-center">
+                        <div class="mb-3 mt-1 text-secondary small fw-bold text-uppercase tracking-wider">
+                            <i class="bi bi-eye-fill me-1"></i> Canlı Etiket Önizleme
+                        </div>
+                        
+                        <!-- Real-size 55x40mm Label Box -->
+                        <div id="labelPreview" class="bg-white shadow border border-secondary border-opacity-25 text-start mb-3" style="width: 55mm; height: 40mm; font-family: 'Arial', sans-serif; position: relative; overflow: hidden; color: black; line-height: 1.2;">
+                            
+                            <!-- Header Line with Underline -->
+                            <div style="position: absolute; top: 1mm; left: 0; width: 100%; text-align: center; font-size: 10pt; font-weight: bold; padding-bottom: 0.5mm; border-bottom: 0.3mm solid black;">
+                                TARSAN ET ÜRÜNLERİ
+                            </div>
+
+                            <!-- Product Title -->
+                            <div style="position: absolute; top: 7mm; left: 2mm; width: 51mm;">
+                                <div id="lblProductName" style="font-size: 8pt; font-weight: 950; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                    --
+                                </div>
+                            </div>
+                            <div id="lblIcindekiler" style="position: absolute; top: 12mm; left: 2mm; width: 33mm; font-size: 6pt; line-height: 1;"></div>
+                            <div id="lblAlerjen" style="position: absolute; top: 15mm; left: 2mm; width: 33mm; font-size: 6pt; line-height: 1;"></div>
+
+
+                            <!-- Dynamic QR Code Container -->
+                            <div style="position: absolute; top: 16mm; right: 2mm; width: 15.5mm; height: 15.5mm; padding: 0.5mm; background: white; border: 0.2mm solid #ccc;">
+                                <img id="qrCodeImg" src="" style="width: 100%; height: 100%;" referrerPolicy="no-referrer" />
+                            </div>
+
+                            <!-- Detail Information Rows (Precise Placements) -->
+                            <div id="labelDetailsContainer" style="position: absolute; top: 15mm; left: 2mm; font-size: 7.5pt; width: 33mm;">
+                                <div style="white-space: nowrap;">
+                                    <strong>ÜRT.TARİHİ:</strong> <span id="lblProdDate" style="font-weight: bold;">-</span>
+                                </div>
+                             
+                                <div style="white-space: nowrap; margin-top: 1mm;">
+                                    <strong>STT:</strong> <span id="lblExpiryDate" style="font-weight: bold;">-</span>
+                                </div>
+    
+                                <div style="white-space: nowrap; margin-top: 1mm;">
+                                    <strong>LOT NO:</strong> <span id="lblLotNo" style="font-weight: bold; font-family: monospace;">-</span>
+                                </div>
+                                
+                                <div style="white-space: nowrap; margin-top: 1mm; font-size: 8pt;">
+                                    <strong>MİKTAR:</strong>
+                                    <span id="lblAmount" style="font-weight: 850; font-size: 9pt;">0.00</span> <span style="font-size: 7.5pt;">kg</span>
+                                </div>
+                                
+                                <div style="white-space: nowrap; margin-top: 1mm; overflow: hidden; text-overflow: ellipsis; font-size: 7pt;">
+                                    <strong>DEPO:</strong> <span id="lblDepo" style="font-weight: bold;">-</span>
+                                </div>
+                                
+                                <div style="white-space: nowrap; margin-top: 1mm; overflow: hidden; text-overflow: ellipsis; font-size: 7pt;">
+                                    <strong>MUHAFAZA:</strong> <span id="lblPreservation" style="font-weight: bold;">SOĞUK</span>
+                                </div>
+                            </div>
+
+                            <!-- Footnote Text -->
+                            <div style="position: absolute; bottom: 0.5mm; left: 0; width: 100%; text-align: center; font-size: 5.5pt; color: #444; font-style: italic;">
+                                * Bu etiket izlenebilirlik QR kodu içermektedir.
+                            </div>
+                        </div>
+
+                        <p class="small text-muted mb-4"><i class="bi bi-info-circle me-1"></i>Önizleme 55x40mm gerçek boyuttadır.</p>
+                        
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-outline-dark btn-sm rounded-pill px-3" onclick="copyPplbCommand()">
+                                <i class="bi bi-clipboard me-1"></i>PPLB Kopyala
+                            </button>
+                            <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold" onclick="testPrint()">
+                                <i class="bi bi-printer me-1"></i>Test Yazdır
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+    </div>
+</div>
+
+<!-- FLOATING BULK PROCESS BAR -->
+<div id="bulkTransferBar" class="card bg-dark text-white shadow-lg border-0 rounded-4 position-fixed start-50 translate-middle-x" style="bottom: 25px; z-index: 1050; display: none; min-width: 450px; max-width: 90%; transition: all 0.3s ease; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
+    <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between gap-3 flex-wrap">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-danger text-white rounded-circle d-flex align-items-center justify-content-center fw-bold text-center fs-6" id="bulkSelectedCount" style="width: 28px; height: 28px; line-height: 28px;">0</span>
+            <span class="fw-semibold">Öğe Seçildi (Toplu Transfer)</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
+            <button onclick="bulkShipment()" class="btn btn-success btn-sm fw-bold px-3 py-1.5 d-flex align-items-center gap-1.5 rounded">
+                <i class="bi bi-truck"></i> Seçilenleri Sevk Et
+            </button>
+            <select id="bulkTargetDepoId" class="form-select form-select-sm border-0 text-dark fw-bold px-2 py-1.5 rounded" style="width: auto; max-width: 200px; cursor: pointer; background-color: #f8f9fa;">
+                <option value="">Hedef Depo Seçiniz...</option>
+                @foreach (var d in depos)
+                {
+                    <option value="@d.DepoId">@d.DepoAdi</option>
+                }
+            </select>
+            <button onclick="executeBulkTransfer()" class="btn btn-warning btn-sm fw-bold px-3 py-1.5 d-flex align-items-center gap-1.5 rounded">
+                <i class="bi bi-box-arrow-right"></i> Seçilenleri Transfer Et
+            </button>
+            <button onclick="clearBulkSelection()" class="btn btn-outline-light btn-sm px-2 py-1.5 rounded" title="Seçimleri Temizle">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- KAMERA BARKOD OKUYUCU MODAL -->
+<div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0 rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white py-3">
+                <h5 class="modal-title fw-bold" id="cameraScannerModalLabel">
+                    <i class="bi bi-camera-fill me-2 text-warning animate-pulse"></i>Kamera ile Barkod / QR Tara
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Kapat" onclick="stopCameraScanner()"></button>
+            </div>
+            <div class="modal-body p-4 bg-light text-center">
+                <div class="alert alert-warning py-2 px-3 small border-0 shadow-sm rounded-3 mb-3 text-start">
+                    <i class="bi bi-info-circle-fill me-1"></i> Kamerayı barkod veya QR koda hizalayarak netleşmesini bekleyin. Cihazınızın arka kamerasını kullanacaktır.
+                </div>
+                
+                <!-- Scanner Viewport Area -->
+                <div class="position-relative mx-auto rounded-3 overflow-hidden border border-secondary shadow-sm mb-3" style="max-width: 400px; background-color: #000;">
+                    <div id="camera-reader" style="width: 100%; min-height: 250px;"></div>
+                    <!-- Aesthetic Guide Overlay -->
+                    <div class="position-absolute top-50 start-50 translate-middle" style="width: 75%; height: 50%; border: 3px dashed rgba(255, 193, 7, 0.75); border-radius: 8px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.4); z-index: 10;"></div>
+                </div>
+
+                <!-- Custom Scan Result Display -->
+                <div id="scannerStatus" class="fw-semibold text-secondary small py-1">Kamera başlatılıyor...</div>
+            </div>
+            <div class="modal-footer bg-light border-top py-2.5">
+                <button type="button" class="btn btn-secondary px-3 py-1.5 rounded-3" data-bs-dismiss="modal" onclick="stopCameraScanner()">Yarıda Kes / Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="breakdownModal" tabindex="-1" aria-labelledby="breakdownModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title" id="breakdownModalLabel">Stok Depo Dağılımı</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="breakdownContent">
+                <!-- Data will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Kapat</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    #transferProductNameSuggestions {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        border: 1px solid #dee2e6 !important;
+        border-radius: 8px !important;
+        margin-top: 4px !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.15), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important;
+        z-index: 2000 !important;
+    }
+    #transferProductNameSuggestions .list-group-item {
+        background: #ffffff !important;
+        background-color: #ffffff !important;
+        color: #212529 !important;
+        padding: 12px 16px !important;
+        font-size: 0.95rem !important;
+        line-height: 1.4 !important;
+        text-align: left !important;
+        font-weight: 600 !important;
+        border: none !important;
+        border-bottom: 1px solid #f1f3f5 !important;
+        display: block !important;
+        width: 100% !important;
+        min-height: auto !important;
+        height: auto !important;
+        box-sizing: border-box !important;
+        transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #transferProductNameSuggestions .list-group-item:last-child {
+        border-bottom: none !important;
+    }
+    #transferProductNameSuggestions .list-group-item:hover,
+    #transferProductNameSuggestions .list-group-item:focus {
+        background-color: #0d6efd !important;
+        color: #ffffff !important;
+        outline: none !important;
+    }
+
+    @@media print {
+        @@page {
+            size: 55mm 40mm landscape !important;
+            margin: 0 !important;
+        }
+        /* Hide everything by default when body has .printing-active */
+        body.printing-active > :not(#print-section) {
+            display: none !important;
+        }
+        body.printing-active {
+            background: white !important;
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        #print-section {
+            display: block !important;
+            position: absolute !important;
+            left: 0 !important;
+            top: 0 !important;
+            width: 55mm !important;
+            height: 40mm !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            background: white !important;
+            box-shadow: none !important;
+            overflow: hidden !important;
+        }
+        #print-section * {
+            box-sizing: border-box !important;
+        }
+    }
+</style>
+
+
+
+
+
+
+
+
+
+
+

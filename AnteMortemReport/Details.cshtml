@@ -1,0 +1,350 @@
+﻿@model ResultAnteMortemReportDto
+
+
+
+
+
+<div class="d-print-none mb-4 p-3">
+    <button onclick="window.print()" class="btn btn-primary"><i class="bi bi-printer"></i> Raporu Yazdır</button>
+    <button onclick="generatePDF()" class="btn btn-danger"><i class="bi bi-file-pdf"></i> PDF Olarak Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">Geri Dön</a>
+</div>
+
+<div id="reportContent" class="a4-page">
+    <div class="watermark">KONTROLSÜZ DOKÜMAN</div>
+    <div class="report-border">
+        <!-- Header Section -->
+        <div class="header-grid">
+            <div class="logo-section">
+                <img src="~/images/Tarsan-logo.png" alt="Tarsan" class="logo-img" referrerPolicy="no-referrer" />
+                <div class="title-group">
+                    <h1 class="company-name">TARSAN</h1>
+                    <p class="form-name">ANTE MORTEM MUAYENE FORMU</p>
+                </div>
+            </div>
+            <div class="doc-info">
+                <div class="info-row"><strong>Doküman No:</strong> TE-FR-08</div>
+                <div class="info-row"><strong>Yayın Tarihi:</strong> 01.10.2024</div>
+                <div class="info-row"><strong>Rev. Tarihi:</strong> 01.12.2025</div>
+                <div class="info-row"><strong>Rev. No:</strong> 01</div>
+            </div>
+        </div>
+
+        <!-- Section 1: Genel Bilgiler -->
+        <div class="section-header">GENEL BİLGİLER</div>
+        <div class="data-grid">
+            <div class="data-item">
+                <label>MUAYENE TARİHİ</label>
+                <div class="value">@Model.MuayeneTarihi.ToString()</div>
+            </div>
+            <div class="data-item">
+                <label>MUAYENE NO</label>
+                <div class="value">#@Model.MuayeneNo</div>
+            </div>
+            <div class="data-item">
+                <label>MENŞE BELGESİ NO</label>
+                <div class="value">@Model.MenseBelgesiNo</div>
+            </div>
+            <div class="data-item">
+                <label>PASAPORT DÜZENLEYEN</label>
+                <div class="value">@Model.PasaportDuzenleyen</div>
+            </div>
+            <div class="data-item">
+                <label>NAKLİYE PLAKA / ŞOFÖR</label>
+                <div class="value">@Model.NakliyePlakaSofor</div>
+            </div>
+            <div class="data-item">
+                <label>YETİŞTİRİCİ BİLGİLERİ</label>
+                <div class="value">@Model.YetistiriciBilgileri</div>
+            </div>
+            <div class="data-item">
+                <label>HAYVAN CİNSİ</label>
+                <div class="value">@Model.HayvanCinsi</div>
+            </div>
+            <div class="data-item full-width">
+                <label>KÜPE NUMARALARI</label>
+                <div class="value scrollable">@Model.HayvanSayisiKulakKupeleri</div>
+            </div>
+        </div>
+
+        <!-- Section 2: Bulgular -->
+        <div class="section-header">BULGULAR</div>
+        <table class="findings-table">
+            <thead>
+                <tr>
+                    <th>BULGULAR</th>
+                    <th class="center">EVET</th>
+                    <th class="center">HAYIR</th>
+                </tr>
+            </thead>
+            <tbody>
+                @{
+                    var bulgular = new List<(string Etiket, bool Deger)>
+                    {
+                        ("Nakliye ve Bekletme sırasında hayvan refahı koşulları yerine getirilmiş mi?", Model.RefahKosullari),
+                        ("Hayvanın Besi Durumu Uygun mu?", Model.BesiDurumu),
+                        ("Hayvanın Genel Temizliği uygun mu?", Model.TemizlikDurumu),
+                        ("Davranış Bozukluğu var mı?", Model.DavranisBozuklugu),
+                        ("Duruş Bozukluğu var mı?", Model.DurusBozuklugu),
+                        ("Yürüyüş bozukluğu var mı?", Model.YuruyusBozuklugu),
+                        ("Solunumda anormallik var mı?", Model.SolunumAnormallik),
+                        ("Anormal bir renk tespit edildi mi?", Model.AnormalRenk),
+                        ("Anormal bir koku tespiti yapıldı mı?", Model.AnormalKoku),
+                        ("Vücudun genel yapısında bir anormallik tespit edildi mi?", Model.VucutYapisiAnormallik),
+                        ("Vücutta anormal bir akıntı veya uzantı var mı?", Model.AnormalAkinti),
+                        ("Vücutta yara ve zedelenme tespiti var mı?", Model.YaraZedelenme),
+                        ("Parazit invazyonu görüldü mü?", Model.ParazitInvazyonu),
+                        ("Deri ve kılların durumu uygun mu?", Model.DeriKilDurumu),
+                        ("Vücut ısısı uygun mu?", Model.VucutIsisi),
+                        ("İhbarı mecbur hastalıklar var mı?", Model.IhbariMecburHastalik)
+                    };
+
+                    foreach (var b in bulgular)
+                    {
+                        <tr>
+                            <td>@b.Etiket</td>
+                            <td class="center fw-bold">@(b.Deger ? "X" : "")</td>
+                            <td class="center fw-bold">@(!b.Deger ? "X" : "")</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+
+        <!-- Section 3: Karar ve Onay -->
+        <div class="section-header">KARAR VE ONAY</div>
+        <div class="footer-grid">
+            <div class="result-section">
+                <label>MUAYENE SONUCU</label>
+                <div class="result-value">@Model.Sonuc</div>
+            </div>
+            <div class="notes-section">
+                <label>AÇIKLAMALAR</label>
+                <div class="value notes-box">@Model.Aciklamalar</div>
+            </div>
+            <div class="vet-section">
+                <div class="vet-item">
+                    <label>VETERİNER HEKİM</label>
+                    <div class="value">@Model.VeterinerAdSoyad</div>
+                </div>
+                <div class="vet-item">
+                    <label>SİCİL NO</label>
+                    <div class="value">@Model.VeterinerSicilNo</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    :root {
+        --a4-width: 210mm;
+        --a4-height: 297mm;
+        --border-color: #000;
+        --bg-light: #f4f4f4;
+    }
+
+    * {
+        box-sizing: border-box;
+    }
+
+    .a4-page {
+        width: var(--a4-width);
+        height: var(--a4-height);
+        margin: 0 auto;
+        background: #fff;
+        padding: 0;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .report-border {
+        border: 2px solid var(--border-color);
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 2mm;
+    }
+
+    .header-grid {
+        display: grid;
+        grid-template-columns: 1fr 60mm;
+        border-bottom: 2px solid var(--border-color);
+        margin-bottom: 5mm;
+        padding-bottom: 2mm;
+    }
+
+    .logo-section {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .logo-img {
+        height: 15mm;
+        width: auto;
+    }
+
+    .company-name {
+        font-size: 18pt;
+        font-weight: 900;
+        margin: 0;
+        line-height: 1;
+    }
+
+    .form-name {
+        font-size: 8pt;
+        font-weight: bold;
+        margin: 0;
+        color: #666;
+    }
+
+    .doc-info {
+        border-left: 2px solid var(--border-color);
+        padding-left: 3mm;
+        font-size: 7pt;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+    }
+
+    .section-header {
+        background: var(--bg-light);
+        border: 1px solid var(--border-color);
+        font-weight: bold;
+        font-size: 9pt;
+        padding: 1mm 3mm;
+        margin-bottom: 2mm;
+    }
+
+    .data-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 2mm;
+        margin-bottom: 4mm;
+    }
+
+    .data-item label {
+        display: block;
+        font-size: 6pt;
+        font-weight: bold;
+        margin-bottom: 0.5mm;
+    }
+
+    .data-item .value {
+        border: 1px solid #ccc;
+        padding: 1mm 2mm;
+        font-size: 8pt;
+        min-height: 7mm;
+        background: #fff;
+    }
+
+    .full-width {
+        grid-column: span 3;
+    }
+
+    .scrollable {
+        min-height: 15mm !important;
+        max-height: 25mm;
+        overflow-y: auto;
+    }
+
+    .findings-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 4mm;
+        font-size: 7.5pt;
+    }
+
+    .findings-table th, .findings-table td {
+        border: 1px solid var(--border-color);
+        padding: 0.8mm 2mm;
+    }
+
+    .findings-table th {
+        background: var(--bg-light);
+        text-align: left;
+    }
+
+    .findings-table .center {
+        text-align: center;
+        width: 15mm;
+    }
+
+    .footer-grid {
+        display: grid;
+        grid-template-columns: 50mm 1fr 50mm;
+        gap: 3mm;
+        margin-top: auto;
+        padding-bottom: 5mm;
+    }
+
+    .result-value {
+        border: 2px solid var(--border-color);
+        padding: 3mm;
+        font-weight: bold;
+        font-size: 10pt;
+        text-align: center;
+        background: var(--bg-light);
+    }
+
+    .notes-box {
+        min-height: 25mm !important;
+    }
+
+    .vet-item {
+        margin-bottom: 2mm;
+    }
+
+    .watermark {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-45deg);
+        font-size: 50pt;
+        color: rgba(255, 0, 0, 0.1);
+        font-weight: 900;
+        z-index: 9999;
+        pointer-events: none;
+        white-space: nowrap;
+        text-transform: uppercase;
+        border: 8px solid rgba(255, 0, 0, 0.1);
+        padding: 10px 30px;
+        border-radius: 15px;
+        user-select: none;
+    }
+
+    @@media print {
+        body { margin: 0; padding: 0; }
+        .d-print-none { display: none !important; }
+        .a4-page {
+            width: 100%;
+            height: auto;
+            box-shadow: none;
+            margin: 0;
+        }
+    }
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+    function generatePDF() {
+        const element = document.getElementById('reportContent');
+        const opt = {
+            margin: 0,
+            filename: 'AnteMortemReport_@Model.MuayeneNo' + '.pdf',
+            image: { type: 'jpeg', quality: 1 },
+            html2canvas: { 
+                scale: 2, 
+                useCORS: true,
+                logging: false,
+                letterRendering: true
+            },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+        };
+        html2pdf().set(opt).from(element).save();
+    }
+</script>
+
+
+  

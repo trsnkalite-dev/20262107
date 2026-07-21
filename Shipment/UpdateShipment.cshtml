@@ -1,0 +1,813 @@
+﻿@model ShipmentDto.UpdateShipmentDto
+
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Sevkiyat Formu Düzenle";
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Tarsan Sevkiyat</title>
+
+    <!-- Scripts & Styles -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.0.13/dist/js/select2.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+    <style>
+        .select2-container .select2-selection--single {
+            height: 56px !important;
+            padding: 0 !important;
+            border-radius: 16px !important;
+            border: 2px solid transparent !important;
+            background-color: #f9fafb !important;
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex !important;
+            align-items: center !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 56px !important;
+            color: #1f2937 !important;
+            padding-left: 56px !important;
+            padding-right: 40px !important;
+            width: 100% !important;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 56px !important;
+            right: 10px !important;
+        }
+
+        .select2-dropdown {
+            border-radius: 16px !important;
+            border: 1px solid #e5e7eb !important;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+            overflow: hidden !important;
+            z-index: 9999 !important;
+        }
+
+        .select2-container {
+            z-index: 1 !important;
+        }
+
+        .select2-container--open .select2-selection--single {
+            border-color: #10b981 !important;
+            background-color: white !important;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+        }
+
+        .select2-search__field {
+            border-radius: 8px !important;
+            padding: 8px 12px !important;
+            color: #1f2937 !important;
+            border: 1px solid #e5e7eb !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen bg-gray-100 font-sans pb-20">
+
+    <!-- Resmi Header -->
+    <div class="max-w-4xl mx-auto bg-white shadow-lg border-b border-gray-200 sticky top-0 z-50">
+        <div class="flex">
+            <div class="w-1/4 p-4 border-r border-gray-100 flex items-center justify-center bg-gray-50/50">
+                <div class="bg-emerald-600 p-2 rounded-xl text-white shadow-lg shadow-emerald-100">
+                    <i class="bi bi-pencil-square text-xl"></i>
+                </div>
+            </div>
+            <div class="w-2/4 p-4 border-r border-gray-100 flex flex-col items-center justify-center">
+                <h1 class="text-lg font-black tracking-widest text-gray-800 uppercase">Sevkiyat Formu Düzenle</h1>
+                <p class="text-[10px] font-bold text-emerald-600">FORM NO: TE-FR.03</p>
+            </div>
+            <div class="w-1/4 p-4 flex items-center justify-center">
+                <a href="/Shipment/Index" class="text-gray-400 hover:text-gray-600 transition-colors p-2 hover:bg-gray-100 rounded-full">
+                    <i class="bi bi-x-lg text-xl"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-4xl mx-auto px-4 py-10">
+        <div class="bg-white rounded-[2.5rem] shadow-2xl shadow-gray-200/50 overflow-hidden border border-gray-100">
+            <form asp-action="UpdateShipment" method="post" class="p-10 space-y-8">
+                <input type="hidden" asp-for="Id" />
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- TARİH -->
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">
+                            Sevk Tarihi
+                        </label>
+                        <div class="relative group">
+                            <i class="bi bi-calendar-event absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors z-10"></i>
+                            <input asp-for="Date" type="date" required
+                                   class="w-full pl-14 pr-6 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all font-bold text-gray-800 shadow-sm" 
+                                   value="@Model.Date?.ToString("yyyy-MM-dd")" />
+                        </div>
+                    </div>
+
+                    <!-- MÜŞTERİ -->
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">
+                            Müşteri Adı *
+                        </label>
+                        <div class="relative group">
+                            <i class="bi bi-building absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors z-20"></i>
+                            <select asp-for="CustomerName" id="customerSelect" required class="select2 w-full">
+                                <option value="">Müşteri Seçiniz...</option>
+                                @if (ViewBag.Customers != null)
+                                {
+                                    foreach (var cust in (List<string>)ViewBag.Customers)
+                                    {
+                                        <option value="@cust" selected="@(cust == Model.CustomerName)">@cust</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- ÜRÜN ADI -->
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">
+                            Ürün Adı
+                        </label>
+                        <div class="relative group">
+                            <i class="bi bi-box-seam absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors z-20"></i>
+                            <select asp-for="ProductName" id="productSelect" required class="select2 w-full">
+                                <option value="">Ürün Seçiniz...</option>
+                                @if (ViewBag.Stocks != null)
+                                {
+                                    foreach (var item in (List<string>)ViewBag.Stocks)
+                                    {
+                                        <option value="@item" selected="@(item == Model.ProductName)">@item</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- MUHAFAZA DURUMU -->
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">
+                            Muhafaza Durumu
+                        </label>
+                        <div class="relative group">
+                            <i class="bi bi-thermometer-snow absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors z-10"></i>
+                            <select asp-for="PreservationType" required
+                                    class="w-full pl-14 pr-10 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all text-sm font-bold appearance-none shadow-sm">
+                                <option value="TAZE" selected="@(Model.PreservationType == "TAZE")">TAZE</option>
+                                <option value="DONUK" selected="@(Model.PreservationType == "DONUK")">DONUK</option>
+                                <option value="SOĞUTULMUŞ" selected="@(Model.PreservationType == "SOĞUTULMUŞ")">SOĞUTULMUŞ</option>
+                            </select>
+                            <i class="bi bi-chevron-down absolute right-5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Teknik Bilgiler -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 p-8 bg-emerald-50/30 rounded-[2.5rem] border border-emerald-100/50">
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Miktar (KG/Adet)</label>
+                        <input asp-for="Quantity" type="number" step="0.01" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-mono font-bold text-gray-800 shadow-sm" placeholder="0.00" />
+                    </div>
+                    <div>
+                        <div class="flex justify-between items-center mb-2 ml-1">
+                            <label class="block text-[10px] font-black text-emerald-600 uppercase">Parti / Batch No</label>
+                            <button type="button" onclick="startCameraScanner('#BatchNo')" class="text-[10px] font-black text-amber-600 hover:text-amber-700 flex items-center gap-1 uppercase tracking-wider bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 shadow-xs"><i class="bi bi-camera-fill"></i> Kamera İle Oku</button>
+                        </div>
+                        <input asp-for="BatchNo" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-mono font-bold text-gray-800 shadow-sm" placeholder="Örn: 475641" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Ürün Isısı (°C)</label>
+                        <input asp-for="ProductTemp" type="number" step="0.1" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-bold text-gray-800 shadow-sm" placeholder="4.2" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Araç Isısı (°C)</label>
+                        <input asp-for="VehicleTemp" type="number" step="0.1" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-bold text-gray-800 shadow-sm" placeholder="2.5" />
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Şoför Ad Soyad</label>
+                        <select asp-for="DriverName" id="driverSelect" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-bold text-gray-800 shadow-sm">
+                            <option value="">Seçiniz</option>
+                            <option value="İBRAHİM" data-plate="34 UN 210" selected="@(Model.DriverName == "İBRAHİM")">İBRAHİM</option>
+                            <option value="ERCÜMENT" data-plate="34 ZN 276" selected="@(Model.DriverName == "ERCÜMENT")">ERCÜMENT</option>
+                            <option value="SERDAR" data-plate="34 UJ 476" selected="@(Model.DriverName == "SERDAR")">SERDAR</option>
+                            <option value="MEHMET" data-plate="34 VP 192" selected="@(Model.DriverName == "MEHMET")">MEHMET</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Araç Plaka</label>
+                        <input asp-for="NumberPlate" id="plateInput" type="text" required readonly class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-bold text-gray-800 shadow-sm" placeholder="34 ABC 123" />
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase mb-2 ml-1">Son Tüketim Tarihi</label>
+                        <input asp-for="ExpiryDate" type="date" required class="w-full px-5 py-4 bg-white border border-emerald-100 rounded-2xl outline-none focus:ring-4 focus:ring-emerald-500/10 focus:border-emerald-500 font-bold text-gray-800 shadow-sm" value="@Model.ExpiryDate?.ToString("yyyy-MM-dd")" />
+                    </div>
+                </div>
+
+                <!-- Durum ve Barkod -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">Genel Durum</label>
+                        <div class="flex gap-4">
+                            <label class="flex-1 cursor-pointer group">
+                                <input type="radio" asp-for="GeneralStatus" value="UYGUN" class="hidden peer" />
+                                <div class="p-5 text-center border-2 rounded-2xl font-black text-xs uppercase tracking-widest text-gray-400 peer-checked:border-emerald-500 peer-checked:bg-emerald-50 peer-checked:text-emerald-700 transition-all shadow-sm group-hover:bg-gray-50">
+                                    <i class="bi bi-check-circle-fill mr-2"></i> Uygun
+                                </div>
+                            </label>
+                            <label class="flex-1 cursor-pointer group">
+                                <input type="radio" asp-for="GeneralStatus" value="UYGUN DEĞİL" class="hidden peer" />
+                                <div class="p-5 text-center border-2 rounded-2xl font-black text-xs uppercase tracking-widest text-gray-400 peer-checked:border-red-500 peer-checked:bg-red-50 peer-checked:text-red-700 transition-all shadow-sm group-hover:bg-gray-50">
+                                    <i class="bi bi-x-circle-fill mr-2"></i> Uygun Değil
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <!-- BARKOD -->
+                    <div>
+                        <div class="flex justify-between items-center mb-3 ml-1">
+                            <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest">
+                                İzlenebilirlik Barkodu
+                            </label>
+                            <button type="button" onclick="startCameraScanner('#TraceabilityBarcode')" class="text-[10px] font-black text-amber-600 hover:text-amber-700 flex items-center gap-1 uppercase tracking-wider bg-amber-50 px-2 py-0.5 rounded-lg border border-amber-200 shadow-xs"><i class="bi bi-camera-fill"></i> Kamera İle Oku</button>
+                        </div>
+                        <div class="relative group">
+                            <i class="bi bi-upc-scan absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors"></i>
+                            <input asp-for="TraceabilityBarcode" type="text" required
+                                   class="w-full pl-14 pr-6 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all font-bold text-gray-800 shadow-sm" 
+                                   placeholder="Barkod No" />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Onay, Hazırlayan ve Mail -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">Hazırlayan</label>
+                        <div class="relative group">
+                            <i class="bi bi-pencil-square absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors"></i>
+                            <input asp-for="PreparedBy" type="text" required class="w-full px-14 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all font-bold text-gray-800 shadow-sm" placeholder="Ad Soyad" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">Onaylayan</label>
+                        <div class="relative group">
+                            <i class="bi bi-check2-square absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors"></i>
+                            <input asp-for="ApprovedBy" type="text" required class="w-full px-14 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all font-bold text-gray-800 shadow-sm" placeholder="Ad Soyad" />
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-3 ml-1">E-posta (Mail)</label>
+                        <div class="relative group">
+                            <i class="bi bi-envelope absolute left-5 top-1/2 -translate-y-1/2 text-gray-400 group-focus-within:text-emerald-600 transition-colors"></i>
+                            <input asp-for="Email" type="email" class="w-full px-14 py-4 bg-gray-50 border-2 border-transparent focus:border-emerald-500 focus:bg-white rounded-2xl outline-none transition-all font-bold text-gray-800 shadow-sm" placeholder="ornek@tarsan.com.tr" />
+                        </div>
+                    </div>
+                </div>
+             
+                <!-- Butonlar -->
+                <div class="pt-10 flex gap-6">
+                    <a href="/Shipment/Index" class="flex-1 bg-gray-100 text-gray-500 py-5 rounded-3xl font-black uppercase tracking-widest text-xs hover:bg-gray-200 transition-all flex items-center justify-center gap-2">
+                        <i class="bi bi-x-lg"></i> İPTAL
+                    </a>
+                    <button type="submit" class="flex-[2] bg-emerald-600 text-white py-5 rounded-3xl font-black text-sm tracking-widest uppercase shadow-xl shadow-emerald-100 hover:bg-emerald-700 hover:-translate-y-1 active:scale-95 transition-all flex items-center justify-center gap-3">
+                        <i class="bi bi-cloud-check-fill text-xl"></i>
+                        GÜNCELLEMEYİ KAYDET
+                    </button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer Info -->
+    <div class="max-w-4xl mx-auto text-center mt-8">
+        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">TARSAN SEVKİYAT SİSTEMİ - KALİTE KONTROL FORMU</p>
+    </div>
+
+    <script>
+        $(document).ready(function () {
+            // Select2 Initialization
+            $('#customerSelect').select2({
+                placeholder: "Müşteri Seçiniz...",
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('body'),
+                minimumResultsForSearch: 0
+            });
+
+            $('#productSelect').select2({
+                placeholder: "Ürün Seçiniz...",
+                allowClear: true,
+                width: '100%',
+                dropdownParent: $('body'),
+                minimumResultsForSearch: 0
+            });
+
+            const stockListFromView = @Html.Raw(ViewBag.StocksJson ?? "[]");
+
+            function calculateShipmentExpiry() {
+                const pName = $('#productSelect').val() || "";
+                if (!pName) return;
+
+                const selectedStock = stockListFromView.find(s => (s.StockName || s.stockName || "").toLowerCase() === pName.toLowerCase());
+                if (!selectedStock) return;
+
+                const rawGrup = (selectedStock.GrupName || selectedStock.grup || "").toUpperCase();
+                const normalizedGrup = rawGrup
+                    .replace(/İ/g, 'I')
+                    .replace(/ı/g, 'I')
+                    .replace(/Ş/g, 'S')
+                    .replace(/Ğ/g, 'G')
+                    .replace(/Ü/g, 'U')
+                    .replace(/Ö/g, 'O')
+                    .replace(/Ç/g, 'C')
+                    .trim();
+
+                const isMamulOrYarimamul = normalizedGrup.includes("MAMUL") || 
+                                           normalizedGrup.includes("YARI") || 
+                                           normalizedGrup.includes("YARIMAMUL");
+
+                if (isMamulOrYarimamul) {
+                    const preservationVal = $('select[name="PreservationType"]').val() || "TAZE";
+                    const refDate = new Date();
+
+                    if (preservationVal.indexOf("DONUK") !== -1) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setMonth(refDate.getMonth() + 6);
+                        $('#ExpiryDate').val(futureDate.toISOString().substring(0, 10));
+                    } else if (preservationVal.indexOf("TAZE") !== -1 || preservationVal.indexOf("SOĞUTULMUŞ") !== -1 || preservationVal.indexOf("SOGUTULMUS") !== -1) {
+                        let futureDate = new Date(refDate);
+                        futureDate.setDate(refDate.getDate() + 7);
+                        $('#ExpiryDate').val(futureDate.toISOString().substring(0, 10));
+                    }
+                }
+            }
+
+            // Listeners
+            $('#productSelect').on('change', calculateShipmentExpiry);
+            $('select[name="PreservationType"]').on('change', calculateShipmentExpiry);
+
+            // Re-apply focus styles for select2
+            $(document).on('select2:open', function(e) {
+                const id = e.target.id;
+                $(`#${id}`).parent().find('i.bi').addClass('text-emerald-600');
+            });
+
+            $(document).on('select2:close', function(e) {
+                const id = e.target.id;
+                $(`#${id}`).parent().find('i.bi').removeClass('text-emerald-600');
+            });
+
+            // Prevent form submit on Enter keypress for scanner inputs
+            $("#TraceabilityBarcode, #BatchNo, #Quantity").on('keydown', function (e) {
+                if (e.key === 'Enter' || e.keyCode === 13) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            $('#driverSelect').on('change', function () {
+                const selectedOption = this.options[this.selectedIndex];
+                const plate = selectedOption ? selectedOption.getAttribute('data-plate') : '';
+                $('#plateInput').val(plate || '');
+            }).trigger('change');
+        });
+    </script>
+
+    <!-- KAMERA BARKOD OKUYUCU MODAL -->
+    <div class="modal fade" id="cameraScannerModal" tabindex="-1" aria-labelledby="cameraScannerModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" style="z-index: 10050 !important;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 rounded-3xl overflow-hidden shadow-2xl">
+                <div class="modal-header bg-emerald-600 text-white py-4 px-6">
+                    <h5 class="modal-title font-bold text-base flex items-center" id="cameraScannerModalLabel">
+                        <i class="bi bi-camera-fill me-2 text-amber-300 animate-pulse"></i>Kamera ile Barkod / QR Tara
+                    </h5>
+                    <!-- Raw HTML Close button styled nicely -->
+                    <button type="button" class="text-white hover:text-emerald-100 transition-colors bg-transparent border-0 fs-4 leading-none" data-bs-dismiss="modal" aria-label="Kapat" onclick="stopCameraScanner()">×</button>
+                </div>
+                <div class="modal-body p-6 bg-slate-50 text-center">
+                    <div class="bg-amber-50 border border-amber-200 text-amber-800 text-xs rounded-2xl p-4 mb-4 text-left font-medium leading-relaxed shadow-sm">
+                        <i class="bi bi-info-circle-fill me-1 text-amber-600"></i> Kamerayı barkod veya QR koda hizalayarak netleşmesini bekleyin. Cihazınızın arka kamerasını kullanacaktır.
+                    </div>
+                    
+                    <!-- Scanner Viewport Area -->
+                    <div class="position-relative mx-auto rounded-2xl overflow-hidden border-2 border-slate-200 shadow-md mb-4 bg-black" style="max-width: 400px;">
+                        <span class="absolute top-3 left-3 px-2 py-0.5 bg-emerald-600 text-white font-mono font-bold text-[9px] uppercase tracking-wider rounded-md z-20">Canlı Kamera</span>
+                        <div id="camera-reader" style="width: 100%; min-height: 250px;"></div>
+                        <!-- Aesthetic Guide Overlay -->
+                        <div class="position-absolute top-50 start-50 translate-middle" style="width: 75%; height: 55%; border: 3px dashed rgba(16, 185, 129, 0.82); border-radius: 12px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.45); z-index: 10;"></div>
+                    </div>
+
+                    <!-- Custom Scan Result Display -->
+                    <div id="scannerStatus" class="font-bold text-gray-500 text-xs tracking-wide uppercase py-1">Kamera başlatılıyor...</div>
+                </div>
+                <div class="modal-footer bg-slate-100 border-0 py-3 px-6 flex justify-end">
+                    <button type="button" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-gray-700 font-bold text-xs uppercase tracking-wider rounded-2xl transition-all shadow-sm" data-bs-dismiss="modal" onclick="stopCameraScanner()">Yarıda Kes / Kapat</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap CSS and HTML5-QRCode script -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap-grid.min.css" integrity="sha256-wAIsXyVvT98Yv86mYxSIsA/0vqyvL0gRHY1DsnlD8f8=" crossorigin="anonymous">
+    <!-- Include Bootstrap JS bundle for simple Modal support if not present -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script>
+        let html5QrcodeScanner = null;
+        let scannerTargetInputId = "#TraceabilityBarcode";
+
+        function startCameraScanner(targetInputId) {
+            scannerTargetInputId = targetInputId || "#TraceabilityBarcode";
+            
+            let camModal = new bootstrap.Modal(document.getElementById('cameraScannerModal'));
+            camModal.show();
+            $("#scannerStatus").html("<span class='text-gray-500'><i class='bi bi-hourglass-split text-emerald-600 animate-spin me-1'></i> Kamera izinleri sorgulanıyor...</span>");
+
+            setTimeout(() => {
+                try {
+                    if (!html5QrcodeScanner) {
+                        html5QrcodeScanner = new Html5Qrcode("camera-reader");
+                    }
+
+                    const config = { 
+                        fps: 20, 
+                        qrbox: function(width, height) {
+                            let side = Math.min(width, height) * 0.75;
+                            return { width: side, height: side * 0.5 }; // wider format for barcodes
+                        },
+                        aspectRatio: 1.0 
+                    };
+
+                    // Request camera list and try to acquire back camera
+                    Html5Qrcode.getCameras().then(cameras => {
+                        if (cameras && cameras.length > 0) {
+                            let selectedCameraId = cameras[0].id;
+                            for (let i = 0; i < cameras.length; i++) {
+                                let label = (cameras[i].label || "").toLowerCase();
+                                if (label.indexOf("back") !== -1 || 
+                                    label.indexOf("rear") !== -1 || 
+                                    label.indexOf("arka") !== -1 || 
+                                    label.indexOf("environment") !== -1) {
+                                    selectedCameraId = cameras[i].id;
+                                    break;
+                                }
+                            }
+
+                            html5QrcodeScanner.start(
+                                selectedCameraId, 
+                                config,
+                                (decodedText, decodedResult) => {
+                                    onScanSuccess(decodedText);
+                                },
+                                (errorMessage) => {
+                                    // Silent warning monitor
+                                }
+                            ).then(() => {
+                                $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Kamera aktif. Tarama yapılıyor...</span>");
+                            }).catch(err => {
+                                console.warn("Selected camera by ID failed, trying general environment constraint:", err);
+                                tryFacingModeEnvironment(config);
+                            });
+                        } else {
+                            tryFacingModeEnvironment(config);
+                        }
+                    }).catch(err => {
+                        console.warn("getCameras failed, trying environment constraint fallback directly:", err);
+                        tryFacingModeEnvironment(config);
+                    });
+
+                } catch(e) {
+                    console.error("Scanner init exception: ", e);
+                    $("#scannerStatus").html("<span class='text-red-600 fw-bold'><i class='bi bi-exclamation-triangle-fill me-1'></i> Tarayıcı modülü yüklenemedi.</span>");
+                }
+            }, 500);
+        }
+
+        function tryFacingModeEnvironment(config) {
+            html5QrcodeScanner.start(
+                { facingMode: "environment" }, 
+                config,
+                (decodedText, decodedResult) => {
+                    onScanSuccess(decodedText);
+                },
+                (errorMessage) => {
+                    // Poll silently
+                }
+            ).then(() => {
+                $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Arka kamera aktif. Tarama yapılıyor...</span>");
+            }).catch(err => {
+                console.error("Both camera queries failed on environment context, trying front / first available camera:", err);
+                html5QrcodeScanner.start(
+                    { facingMode: "user" },
+                    config,
+                    (decodedText, decodedResult) => {
+                        onScanSuccess(decodedText);
+                    },
+                    (errorMessage) => {}
+                ).then(() => {
+                    $("#scannerStatus").html("<span class='text-emerald-700 fw-bold'><i class='bi bi-record-circle-fill text-emerald-600 animate-pulse me-1 fs-6'></i> Kamera (Ön) aktif. Tarama yapılıyor...</span>");
+                }).catch(lastErr => {
+                    console.error("All camera initializations failed: ", lastErr);
+                    $("#scannerStatus").html(`
+                        <span class='text-red-600 d-block fw-bold py-2'><i class='bi bi-exclamation-triangle-fill text-red-600 me-1'></i> Kamera Başlatılamadı veya Bulunamadı!</span>
+                        <div class='text-start text-gray-800 small bg-white border border-amber-300 p-4 rounded-2xl shadow-sm'>
+                            <h6 class='font-bold text-amber-600 text-[11px] uppercase tracking-wider mb-2 flex items-center'><i class='bi bi-shield-lock-fill me-1'></i>Güvenli Bağlantı & İzin Gerekli:</h6>
+                            <p class='mb-2 text-[11px]' style='line-height:1.4;'>Geliştirici önizleme çerçevesi (iframe) tarayıcı güvenlik politikaları yüzünden kameraya erişimi engelleyebilir. <b>Kamerayı sorunsuz kullanmak için aşağıdaki yöntemleri deneyin:</b></p>
+                            <ol class='ps-3 mb-2 text-[11.5px]' style='line-height:1.4;'>
+                                <li class='mb-1'><b>Yeni Sekmede Aç düğmesine</b> tıklayarak uygulamayı tam ekran modunda açın.</li>
+                                <li class='mb-1'>Mobil telefonunuzun tarayıcısından (Safari veya Chrome) aşağıdaki canlı adreslerden birine girip izin verin.</li>
+                            </ol>
+                            <hr class='my-2 border-slate-100'>
+                            <div>
+                                <span class='d-block text-gray-500 font-semibold text-[10px] uppercase tracking-wider'>Canlı Paylaşım Bağlantısı:</span>
+                                <a href='https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Shipment/UpdateShipment?id=@Model.Id' target='_blank' class='text-emerald-600 font-bold text-break d-block mt-0.5' style='font-size: 0.8rem;'>
+                                    https://ais-pre-prpjb7acnchjymmv3wpzgn-506054901639.europe-west2.run.app/Shipment/UpdateShipment?id=@Model.Id <i class='bi bi-box-arrow-up-right small'></i>
+                                </a>
+                            </div>
+                        </div>
+                    `);
+                });
+            });
+        }
+
+        // Keep local storage synchronization as fallback
+        function stopCameraScanner() {
+            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    console.log("Kamera durduruldu.");
+                }).catch(err => {
+                    console.error("Kamera durdurulurken hata: ", err);
+                });
+            }
+        }
+
+        async function fetchAndFillProductDetails(barcode) {
+            if (!barcode) return;
+            let cleanLot = barcode.trim();
+            if (cleanLot.startsWith("LOT:")) {
+                cleanLot = cleanLot.split(';')[0].replace('LOT:', '').trim();
+            }
+            try {
+                // First try relative endpoint targeting ProductLabels directly (container / multi-env safe)
+                let response = await fetch(`/api/Label/barcode/${encodeURIComponent(cleanLot)}`);
+                if (!response.ok) {
+                    response = await fetch(`/api/LabelMvc/barcode/${encodeURIComponent(cleanLot)}`);
+                }
+                if (!response.ok) {
+                    // Try old warehouse endpoint as a backup
+                    response = await fetch(`/Warehouse/GetProductByBarcode?barcode=${encodeURIComponent(cleanLot)}`);
+                }
+                if (!response.ok) {
+                    // Try fallback on-premise local dev API endpoints
+                    response = await fetch("https://localhost:7194/api/Label/barcode/" + encodeURIComponent(cleanLot));
+                }
+                if (!response.ok) {
+                    response = await fetch("https://192.168.13.177:7194/api/Label/barcode/" + encodeURIComponent(cleanLot));
+                }
+
+                if (response.ok) {
+                    const data = await response.json();
+                    
+                    // Product Name
+                    let pName = data.productName || data.productname || data.ProductName || data.stockName || data.stockname || data.StockName;
+                    if (pName) {
+                        if ($('#productSelect').find("option[value='" + pName + "']").length === 0) {
+                            let newOpt = new Option(pName, pName, true, true);
+                            $('#productSelect').append(newOpt).trigger('change');
+                        } else {
+                            $('#productSelect').val(pName).trigger('change');
+                        }
+                    }
+
+                    // Quantity
+                    let qty = data.quantity || data.Quantity || data.karkasAgirlik || data.KarkasAgirlik || data.amount || data.Amount;
+                    if (qty) {
+                        $("#Quantity, [name='Quantity']").val(qty);
+                    }
+
+                    // Expiry Date (skt)
+                    let exp = data.expiryDate || data.expirydate || data.ExpiryDate;
+                    if (exp) {
+                        let dateObj = new Date(exp);
+                        if (!isNaN(dateObj.getTime())) {
+                            let year = dateObj.getFullYear();
+                            let month = String(dateObj.getMonth() + 1).padStart(2, '0');
+                            let day = String(dateObj.getDate()).padStart(2, '0');
+                            let formattedStr = `${year}-${month}-${day}`;
+                            $('#ExpiryDate, [name="ExpiryDate"]').val(formattedStr);
+                        } else {
+                            let match = exp.match(/^\d{4}-\d{2}-\d{2}/);
+                            if (match) {
+                                $('#ExpiryDate, [name="ExpiryDate"]').val(match[0]);
+                            }
+                        }
+                    }
+
+                    // Preservation Type
+                    let pres = data.storageLocation || data.storagelocation || data.StorageLocation || data.preservationType || data.PreservationType;
+                    if (pres) {
+                        let cleanPres = pres.toUpperCase().trim();
+                        if (cleanPres.indexOf('TAZE') !== -1 || cleanPres.indexOf('SOĞUTULMUŞ') !== -1) {
+                            $('select[name="PreservationType"]').val('TAZE').trigger('change');
+                        } else if (cleanPres.indexOf('DONUK') !== -1) {
+                            $('select[name="PreservationType"]').val('DONUK').trigger('change');
+                        }
+                    }
+                }
+            } catch (err) {
+                console.error("Error fetching product details: ", err);
+            }
+        }
+
+        function onScanSuccess(decodedText) {
+            if (navigator.vibrate) {
+                navigator.vibrate(120);
+            }
+
+            let rawVal = decodedText.trim();
+            let cleanLot = rawVal;
+            let parsedFromPipe = false;
+
+            // Handle QR code formatted with pipes: Company|Product|LotNo|Weight|Expiry|Depo|Preservation
+            if (rawVal.indexOf('|') !== -1) {
+                let parts = rawVal.split('|');
+                if (parts.length >= 3) {
+                    parsedFromPipe = true;
+                    cleanLot = parts[2].trim();
+
+                    // Product Name
+                    if (parts.length >= 2 && parts[1]) {
+                        let pName = parts[1].trim();
+                        if ($('#productSelect').find("option[value='" + pName + "']").length === 0) {
+                            let newOpt = new Option(pName, pName, true, true);
+                            $('#productSelect').append(newOpt).trigger('change');
+                        } else {
+                            $('#productSelect').val(pName).trigger('change');
+                        }
+                    }
+
+                    // Quantity (Miktar)
+                    if (parts.length >= 4 && parts[3]) {
+                        let qty = parts[3].trim().replace(',', '.');
+                        $("#Quantity, [name='Quantity']").val(qty);
+                    }
+
+                    // Expiry Date (skt)
+                    if (parts.length >= 5 && parts[4]) {
+                        let expiry = parts[4].trim();
+                        let formattedDate = "";
+                        let dotParts = expiry.split('.');
+                        let slashParts = expiry.split('/');
+                        let dashParts = expiry.split('-');
+                        if (dotParts.length === 3) {
+                            formattedDate = dotParts[0].length === 4 ? `${dotParts[0]}-${dotParts[1].padStart(2, '0')}-${dotParts[2].padStart(2, '0')}` : `${dotParts[2]}-${dotParts[1].padStart(2, '0')}-${dotParts[0].padStart(2, '0')}`;
+                        } else if (slashParts.length === 3) {
+                            formattedDate = slashParts[0].length === 4 ? `${slashParts[0]}-${slashParts[1].padStart(2, '0')}-${slashParts[2].padStart(2, '0')}` : `${slashParts[2]}-${slashParts[1].padStart(2, '0')}-${slashParts[0].padStart(2, '0')}`;
+                        } else if (dashParts.length === 3) {
+                            formattedDate = dashParts[0].length === 4 ? `${dashParts[0]}-${dashParts[1].padStart(2, '0')}-${dashParts[2].padStart(2, '0')}` : `${dashParts[2]}-${dashParts[1].padStart(2, '0')}-${dashParts[0].padStart(2, '0')}`;
+                        }
+                        if (formattedDate) {
+                            $('#ExpiryDate, [name="ExpiryDate"]').val(formattedDate);
+                        } else {
+                            $('#ExpiryDate, [name="ExpiryDate"]').val(expiry);
+                        }
+                    }
+
+                    // Preservation Type
+                    if (parts.length >= 7 && parts[6]) {
+                        let pres = parts[6].toUpperCase().trim();
+                        if (pres.indexOf('TAZE') !== -1 || pres.indexOf('SOĞUTULMUŞ') !== -1) {
+                            $('select[name="PreservationType"]').val('TAZE').trigger('change');
+                        } else if (pres.indexOf('DONUK') !== -1) {
+                            $('select[name="PreservationType"]').val('DONUK').trigger('change');
+                        }
+                    }
+                }
+            }
+
+            // Parse custom barcode formats e.g. 'LOT:123'
+            if (cleanLot.startsWith("LOT:")) {
+                cleanLot = cleanLot.split(';')[0].replace('LOT:', '').trim();
+            }
+
+            $(scannerTargetInputId).val(cleanLot);
+
+            // Synchronize both BatchNo and TraceabilityBarcode for convenience
+            if (scannerTargetInputId === "#TraceabilityBarcode" || scannerTargetInputId === "#BatchNo") {
+                $("#TraceabilityBarcode, #BatchNo").val(cleanLot);
+            }
+
+            // DB search fallback if it wasn't a pipe-separated QR
+            if (!parsedFromPipe) {
+                fetchAndFillProductDetails(cleanLot);
+            }
+
+            // Terminate scanning and close scanner modal
+            if (html5QrcodeScanner && html5QrcodeScanner.isScanning) {
+                html5QrcodeScanner.stop().then(() => {
+                    console.log("Kamera durduruldu.");
+                    finalizeAndClose();
+                }).catch(err => {
+                    console.error("Kamera durdurulamadı: ", err);
+                    finalizeAndClose();
+                });
+            } else {
+                finalizeAndClose();
+            }
+        }
+
+        function finalizeAndClose() {
+            try {
+                let camModalEl = document.getElementById('cameraScannerModal');
+                let inst = bootstrap.Modal.getInstance(camModalEl);
+                if (inst) {
+                    inst.hide();
+                }
+            } catch(e) {}
+        }
+
+        $(document).ready(function() {
+            let lastVal = "";
+            let inputTimeout = null;
+
+            $("#TraceabilityBarcode, #BatchNo").on('input', function() {
+                let val = $(this).val().trim();
+                if (val === lastVal) return;
+                lastVal = val;
+
+                if (val.indexOf('|') !== -1) {
+                    let parts = val.split('|');
+                    if (parts.length >= 3) {
+                        let cleanLot = parts[2].trim();
+                        $("#TraceabilityBarcode, #BatchNo").val(cleanLot);
+                        
+                        // Populate parts instantly!
+                        if (parts.length >= 2 && parts[1]) {
+                            let pName = parts[1].trim();
+                            if ($('#productSelect').find("option[value='" + pName + "']").length === 0) {
+                                let newOpt = new Option(pName, pName, true, true);
+                                $('#productSelect').append(newOpt).trigger('change');
+                            } else {
+                                $('#productSelect').val(pName).trigger('change');
+                            }
+                        }
+                        if (parts.length >= 4 && parts[3]) {
+                            $("#Quantity").val(parts[3].trim().replace(',', '.'));
+                        }
+                        if (parts.length >= 5 && parts[4]) {
+                            let expiry = parts[4].trim();
+                            let formattedDate = "";
+                            let dotParts = expiry.split('.');
+                            let slashParts = expiry.split('/');
+                            let dashParts = expiry.split('-');
+                            if (dotParts.length === 3) {
+                                formattedDate = dotParts[0].length === 4 ? `${dotParts[0]}-${dotParts[1]}-${dotParts[2]}` : `${dotParts[2]}-${dotParts[1]}-${dotParts[0]}`;
+                            } else if (slashParts.length === 3) {
+                                formattedDate = slashParts[0].length === 4 ? `${slashParts[0]}-${slashParts[1]}-${slashParts[2]}` : `${slashParts[2]}-${slashParts[1]}-${slashParts[0]}`;
+                            } else if (dashParts.length === 3) {
+                                formattedDate = dashParts[0].length === 4 ? `${dashParts[0]}-${dashParts[1]}-${dashParts[2]}` : `${dashParts[2]}-${dashParts[1]}-${dashParts[0]}`;
+                            }
+                            if (formattedDate) {
+                                $('#ExpiryDate').val(formattedDate);
+                            } else {
+                                $('#ExpiryDate').val(expiry);
+                            }
+                        }
+                        if (parts.length >= 7 && parts[6]) {
+                            let pres = parts[6].toUpperCase().trim();
+                            if (pres.indexOf('TAZE') !== -1 || pres.indexOf('SOĞUTULMUŞ') !== -1) {
+                                $('select[name="PreservationType"]').val('TAZE').trigger('change');
+                            } else if (pres.indexOf('DONUK') !== -1) {
+                                $('select[name="PreservationType"]').val('DONUK').trigger('change');
+                            }
+                        }
+                    }
+                } else if (val.startsWith("LOT:")) {
+                    let cleanLot = val.split(';')[0].replace('LOT:', '').trim();
+                    $("#TraceabilityBarcode, #BatchNo").val(cleanLot);
+                    fetchAndFillProductDetails(cleanLot);
+                } else if (val.length >= 5) {
+                    clearTimeout(inputTimeout);
+                    inputTimeout = setTimeout(() => {
+                        fetchAndFillProductDetails(val);
+                    }, 400);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+

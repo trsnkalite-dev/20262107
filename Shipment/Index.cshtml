@@ -1,0 +1,1108 @@
+﻿@using static AnteMortemWeb.UI.Dtos.ShipmentDto.ShipmentDto
+@model AnteMortemWeb.UI.Models.PaginatedShipmentViewModel
+
+
+
+
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Sevkiyat Kontrol Paneli";
+    var total = Model?.TotalCount ?? 0;
+    var highTemp = Model?.Shipments?.Count(x => x.ProductTemp > 5) ?? 0;
+    var today = Model?.Shipments?.Count(x => x.Date?.Date == DateTime.Today) ?? 0;
+
+    var groupedProducts = (Model?.Shipments ?? new List<ResultShipmentDto>())
+                               .GroupBy(x => x.ProductName)
+                               .Select(g => new { ProductName = g.Key, TotalKg = g.Sum(x => x.Quantity ?? 0) })
+                               .ToList();
+    var distinctDrivers = (Model?.Shipments ?? new List<ResultShipmentDto>())
+                               .Where(x => !string.IsNullOrEmpty(x.DriverName))
+                               .Select(x => x.DriverName)
+                               .Distinct()
+                               .ToList();
+    var distinctPlates = (Model?.Shipments ?? new List<ResultShipmentDto>())
+                              .Where(x => !string.IsNullOrEmpty(x.NumberPlate))
+                              .Select(x => x.NumberPlate)
+                              .Distinct()
+                              .ToList();
+}
+
+
+<!-- Tailwind & Icons -->
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<!-- PDF Dönüştürücü Kütüphane (html2pdf.js) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<style>
+    .select2-container .select2-selection--single {
+        height: 48px !important;
+        padding: 8px !important;
+        border-radius: 12px !important;
+        border: none !important;
+        background-color: #f9fafb !important;
+        font-weight: bold;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 32px !important;
+        color: #1f2937 !important;
+        padding-left: 35px !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 48px !important;
+        right: 10px !important;
+    }
+
+    .select2-dropdown {
+        border-radius: 12px !important;
+        border: 1px solid #e5e7eb !important;
+        box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1) !important;
+        overflow: hidden !important;
+    }
+
+    .select2-container--open .select2-selection--single {
+        border-color: #10b981 !important;
+        background-color: white !important;
+        box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.1) !important;
+    }
+
+    .select2-search__field {
+        border-radius: 8px !important;
+        padding: 8px 12px !important;
+    }
+</style>
+
+<div class="min-h-screen bg-gray-100 font-sans pb-20">
+    
+    <!-- 1. RESMİ DÖKÜMAN HEADER -->
+    <div class="max-w-7xl mx-auto bg-white shadow-lg border-b border-gray-200 sticky top-0 z-50 print:hidden">
+        <div class="flex flex-wrap md:flex-nowrap">
+            <div class="w-full md:w-1/4 p-4 border-r border-gray-100 flex items-center justify-center bg-gray-50/50">
+                <div class="flex items-center gap-2">
+                    <div class="bg-emerald-600 p-2 rounded-xl shadow-lg shadow-emerald-100">
+                        <i class="bi bi-truck text-white text-2xl"></i>
+                    </div>
+                    <span class="text-xl font-black text-gray-800 tracking-tighter">TARSAN <span class="text-emerald-600">SEVKİYAT</span></span>
+                </div>
+            </div>
+            <div class="w-full md:w-2/4 p-4 border-r border-gray-100 flex flex-col items-center justify-center">
+                <h1 class="text-xl font-black tracking-[0.2em] text-gray-800">SEVKİYAT KONTROL FORMU</h1>
+                <p class="text-[10px] font-bold text-emerald-600 mt-1">DİJİTAL TAKİP VE ONAY SİSTEMİ</p>
+            </div>
+            <div class="w-full md:w-1/4 text-[10px] font-bold grid grid-cols-2 relative">
+                <div class="p-2 border-b border-r border-gray-100 bg-gray-50">DOKÜMAN NO:</div><div class="p-2 border-b border-gray-100">TE-FR.03</div>
+                <div class="p-2 border-b border-r border-gray-100 bg-gray-50">REVİZYON:</div><div class="p-2 border-b border-gray-100">2 / 06.02.2026</div>
+                <div class="p-2 border-r border-gray-100 bg-gray-50">SAYFA:</div><div class="p-2">1/1</div>
+                <div class="absolute -bottom-6 right-0 flex gap-1 print:hidden">
+                    <a href="/Home/Index" class="bg-gray-800 text-white px-3 py-1 rounded-b-lg text-[9px] font-black hover:bg-black transition-all">
+                        <i class="bi bi-house-door-fill mr-1"></i> ANA SAYFA
+                    </a>
+                    <a href="/Shipment/Dashboard" class="bg-emerald-600 text-white px-3 py-1 rounded-b-lg text-[9px] font-black hover:bg-emerald-700 transition-all">
+                        <i class="bi bi-speedometer2 mr-1"></i> ANALİZ DASHBOARD
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 py-8">
+        
+        <!-- 2. İNTERAKTİF İSTATİSTİK KARTLARI -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8 print:hidden">
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-all">
+                <div class="bg-blue-50 p-4 rounded-2xl text-blue-600"><i class="bi bi-clipboard-data text-2xl"></i></div>
+                <div><p class="text-xs font-bold text-gray-400 uppercase">Toplam Sevk</p><p class="text-2xl font-black text-gray-800">@total</p></div>
+            </div>
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-all">
+                <div class="bg-orange-50 p-4 rounded-2xl text-orange-600"><i class="bi bi-thermometer-high text-2xl"></i></div>
+                <div><p class="text-xs font-bold text-gray-400 uppercase">Kritik Isı</p><p class="text-2xl font-black text-gray-800">@highTemp</p></div>
+            </div>
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-4 hover:shadow-md transition-all">
+                <div class="bg-emerald-50 p-4 rounded-2xl text-emerald-600"><i class="bi bi-calendar-check text-2xl"></i></div>
+                <div><p class="text-xs font-bold text-gray-400 uppercase">Bugünkü Sevk</p><p class="text-2xl font-black text-gray-800">@today</p></div>
+            </div>
+            <div class="bg-emerald-600 p-6 rounded-[2rem] shadow-xl shadow-emerald-100 flex flex-col gap-2 items-center justify-center">
+                <a href="/Shipment/CreateShipment" class="text-white font-bold flex items-center gap-2 text-sm hover:scale-105 transition-transform">
+                    <i class="bi bi-plus-circle-fill"></i> Tekli Form Ekle
+                </a>
+                <a href="/Shipment/BulkCreateShipment" class="bg-white text-emerald-700 px-4 py-2 rounded-xl font-black flex items-center gap-2 text-sm hover:bg-emerald-50 transition-colors shadow-lg mt-1">
+                    <i class="bi bi-layers-fill"></i> Toplu Sevkiyat
+                </a>
+                <a href="/Shipment/Dashboard" class="text-emerald-100 font-bold flex items-center gap-2 text-[10px] hover:text-white transition-colors">
+                    <i class="bi bi-speedometer2"></i> Analiz Dashboard
+                </a>
+            </div>
+        </div>
+
+        <!-- 3. ARAMA VE FİLTRELEME -->
+        <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 mb-8 print:hidden">
+            <form method="get" action="/Shipment/Index" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-end">
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2 ml-1">
+                        Müşteri Bazlı Filtre
+                    </label>
+
+                    <div class="flex items-center gap-2">
+                        <div class="relative flex-1">
+                            <i class="bi bi-building absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 z-10"></i>
+                            <select name="customer" id="customerFilter" class="select2 w-full">
+                                <option value="">Tüm Müşteriler</option>
+                                @if (ViewBag.Customers != null)
+                                {
+                                    foreach (var cust in (List<string>)ViewBag.Customers)
+                                    {
+                                        var isSelected = (string)ViewBag.Customer == cust;
+                                        <option value="@cust" selected="@(isSelected ? "selected" : null)">
+                                            @cust
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+
+                        <a href="/Customer/Create" title="Müşteri Ekle" class="h-[48px] w-[48px] rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center hover:bg-emerald-600 hover:text-white transition-all shadow-sm border border-emerald-200">
+                            <i class="bi bi-plus-lg"></i>
+                        </a>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-2 ml-1">Tarih Bazlı Filtre</label>
+                    <div class="relative">
+                        <i class="bi bi-calendar-event absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="date" name="date" value="@ViewBag.Date" class="w-full pl-12 pr-4 py-3 bg-gray-50 border-none rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm font-bold" />
+                    </div>
+                </div>
+                <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                    <button type="submit" class="flex-1 bg-emerald-600 text-white py-3 px-4 rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100 flex items-center justify-center gap-2">
+                        <i class="bi bi-funnel-fill"></i> SORGULA
+                    </button>
+                    <a href="/Shipment/Index" class="px-4 py-3 bg-gray-100 text-gray-500 rounded-xl font-bold hover:bg-gray-200 transition-all flex items-center justify-center" title="Filtreleri Sıfırla">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </a>
+                    
+                    <!-- MAİL GÖNDERME BUTONU -->
+                    <button type="button" onclick="openReportEmailModal()" class="px-5 py-3 bg-emerald-100 text-emerald-700 rounded-xl font-bold hover:bg-emerald-200 transition-all flex items-center justify-center gap-2" title="Filtrelenmiş Raporu Mail Gönder">
+                        <i class="bi bi-envelope-fill text-lg"></i>
+                        <span class="text-sm">E-POSTA GÖNDER</span>
+                    </button>
+
+                    <button type="button" onclick="window.print()" class="px-5 py-3 bg-gray-800 text-white rounded-xl font-bold hover:bg-black transition-all flex items-center justify-center gap-2 shadow-lg shadow-gray-200" id="printButton">
+                        <i class="bi bi-printer-fill text-lg"></i>
+                        <span class="text-sm">YAZDIR</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SEVKİYAT RAPORU BAŞLIĞI -->
+        @if (!string.IsNullOrEmpty((string)ViewBag.Customer) || !string.IsNullOrEmpty((string)ViewBag.Date))
+        {
+            <div class="bg-white p-6 rounded-[2rem] shadow-sm border-l-4 border-emerald-500 mb-8 flex justify-between items-center print:hidden">
+                <div>
+                    <h2 class="text-xl font-black text-gray-800 tracking-tight uppercase">SEVKİYAT RAPORU</h2>
+                    <p class="text-xs font-bold text-gray-400 mt-1">
+                        @if (!string.IsNullOrEmpty((string)ViewBag.Customer)) { <span>Müşteri: <span class="text-emerald-600">@ViewBag.Customer</span></span> }
+                        @if (!string.IsNullOrEmpty((string)ViewBag.Date)) { <span class="ml-4">Tarih: <span class="text-emerald-600">@ViewBag.Date</span></span> }
+                    </p>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] font-black text-gray-400 uppercase block">Toplam Kayıt</span>
+                    <span class="text-2xl font-black text-emerald-600">@total</span>
+                </div>
+            </div>
+        }
+
+        <!-- PRINT ONLY FORMAL HEADER (Sadece Yazıcıda Görünür) -->
+        <div class="hidden print:block mb-10">
+            <div class="border-2 border-black">
+                <div class="flex border-b-2 border-black">
+                    <div class="w-1/4 p-4 border-r-2 border-black flex items-center justify-center">
+                        <div class="flex items-center gap-2">
+                            <div class="bg-black p-2 rounded">
+                                <i class="bi bi-truck text-white text-2xl"></i>
+                            </div>
+                            <span class="text-xl font-black tracking-tighter">TARSAN</span>
+                        </div>
+                    </div>
+                    <div class="w-2/4 p-4 border-r-2 border-black flex flex-col items-center justify-center text-center">
+                        <h1 class="text-xl font-black tracking-widest">SEVKİYAT KONTROL FORMU</h1>
+                        <p class="text-[10px] font-bold">DİJİTAL TAKİP VE ONAY SİSTEMİ</p>
+                    </div>
+                    <div class="w-1/4 text-[9px] font-bold">
+                        <div class="flex border-b border-black"><div class="w-1/2 p-1 border-r border-black bg-gray-100">DOKÜMAN NO:</div><div class="w-1/2 p-1">TE-FR.03</div></div>
+                        <div class="flex border-b border-black"><div class="w-1/2 p-1 border-r border-black bg-gray-100">REVİZYON:</div><div class="w-1/2 p-1">2 / 06.02.2026</div></div>
+                        <div class="flex"><div class="w-1/2 p-1 border-r border-black bg-gray-100">SAYFA:</div><div class="w-1/2 p-1">1/1</div></div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 text-center text-[10px] font-black uppercase">
+                    <div class="p-3 border-r-2 border-black">
+                        <p class="text-gray-500 text-[8px]">RAPOR TARİHİ</p>
+                        <p>@DateTime.Now.ToString("dd.MM.yyyy HH:mm")</p>
+                    </div>
+                    <div class="p-3 border-r-2 border-black">
+                        <p class="text-gray-500 text-[8px]">FİLTRE KRİTERİ</p>
+                        <p>
+                            @(string.IsNullOrEmpty((string)ViewBag.Customer) ? "TÜM MÜŞTERİLER" : ViewBag.Customer) 
+                            @(!string.IsNullOrEmpty((string)ViewBag.Date) ? " / " + ViewBag.Date : "")
+                        </p>
+                    </div>
+                    <div class="p-3">
+                        <p class="text-gray-500 text-[8px]">TOPLAM KAYIT</p>
+                        <p class="text-emerald-700">@total ADET</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BULK UPDATE ACTION TOOLBAR -->
+        <div id="bulkActionToolbar" class="mb-4 p-4 bg-amber-50 border border-amber-100 rounded-2xl flex flex-wrap md:flex-nowrap items-center justify-between gap-4 shadow-sm transition-all duration-300 hidden print:hidden">
+            <div class="flex items-center gap-3">
+                <span class="p-2.5 bg-amber-100 text-amber-700 rounded-xl"><i class="bi bi-check2-square text-lg"></i></span>
+                <div>
+                    <h4 class="text-sm font-black text-gray-800"><span id="selectedCount">0</span> SEVKİYAT SEÇİLDİ</h4>
+                    <p class="text-[10px] font-bold text-amber-600 uppercase tracking-wider">Seçili sevkiyatları tek seferde toplu olarak güncelleyebilirsiniz.</p>
+                </div>
+            </div>
+            <button type="button" onclick="openBulkUpdateModal()" class="px-5 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-black rounded-xl shadow-md shadow-amber-100 transition-transform active:scale-95 flex items-center gap-2">
+                <i class="bi bi-pencil-fill animate-pulse"></i> SEÇİLENLERİ GÜNCELLE
+            </button>
+        </div>
+
+        <!-- E-POSTA GÖNDERME MODAL (Tailwind Modeli) -->
+        <div id="emailModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden border border-gray-100 transform transition-all">
+                <div class="bg-emerald-600 p-6 flex justify-between items-center text-white">
+                    <h3 class="text-lg font-black flex items-center gap-2">
+                        <i class="bi bi-envelope-fill"></i> E-POSTA GÖNDERİM PANELİ
+                    </h3>
+                    <button type="button" onclick="closeEmailModal()" class="text-white hover:text-emerald-200 transition-colors">
+                        <i class="bi bi-x-lg text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">Alıcı E-Posta Adresi</label>
+                        <input type="email" id="emailTo" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm font-bold text-gray-800" placeholder="ornek@firma.com" required>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">E-Posta Konusu</label>
+                        <input type="text" id="emailSubject" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm font-bold text-gray-800" placeholder="Etiket Bilgilendirmesi..." value="Ürün Etiket ve İzlenebilirlik Detayları">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-gray-500 uppercase tracking-wider mb-2">E-Posta İçeriği</label>
+                        <textarea id="emailBody" class="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-emerald-500 outline-none transition-all text-sm font-bold text-gray-800" rows="4" placeholder="Mesajınızı yazın..."></textarea>
+                    </div>
+                </div>
+                <div class="bg-gray-50 p-6 flex justify-end gap-3 border-t border-gray-100">
+                    <button type="button" onclick="closeEmailModal()" class="px-5 py-2.5 bg-gray-200 text-gray-700 rounded-xl font-bold hover:bg-gray-300 transition-all text-sm">Vazgeç</button>
+                    <button type="button" onclick="sendMailWithPdfAttachment()" id="btnSendMail" class="px-6 py-2.5 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition-all text-sm flex items-center gap-2">
+                        <i class="bi bi-send-fill text-sm"></i> Belgeyi PDF Ekle & Gönder
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. VERİ TABLOSU -->
+        <div class="bg-white rounded-[2rem] shadow-sm border border-gray-100 overflow-hidden print:border-none print:shadow-none">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse print:text-[10px]">
+                    <thead>
+                        <tr class="bg-gray-50 text-gray-400 text-[10px] font-black uppercase tracking-widest border-b print:bg-gray-100 print:text-black">
+                            <th class="px-4 py-4 text-center print:hidden w-12">
+                                <input type="checkbox" id="selectAll" class="w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                            </th>
+                            <th class="px-6 py-4 print:px-2 print:py-2">Tarih</th>
+                            <th class="px-6 py-4 print:px-2 print:py-2">Müşteri</th>
+                            <th class="px-6 py-4 print:px-2 print:py-2">Ürün</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Miktar</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Parti No</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Ürün Isı</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Araç Isı</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2 print:hidden">Mail</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Muhafaza</th>
+                            <th class="px-6 py-4 text-center print:px-2 print:py-2">Durum</th>
+                            <th class="px-6 py-4 text-right print:hidden">İşlemler</th>
+                        </tr>
+                    </thead>
+                    <tbody id="originalTableBodyForPdf" class="divide-y divide-gray-50 print:divide-gray-300">
+                        @if (Model?.Shipments != null)
+                        {
+                            foreach (var item in Model.Shipments)
+                            {
+                                <tr class="hover:bg-emerald-50/30 transition-colors group print:break-inside-avoid" data-id="@item.Id">
+                                    <td class="px-4 py-4 text-center print:hidden w-12">
+                                        <input type="checkbox" value="@item.Id" class="row-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                    </td>
+                                    <td class="px-6 py-4 print:px-2 print:py-2">
+                                        <span class="text-sm font-bold text-gray-800 block print:text-[10px]">@item.Date?.ToShortDateString()</span>
+                                    </td>
+                                    <td class="px-6 py-4 print:px-2 print:py-2">
+                                        <span class="text-sm font-black text-gray-800 block print:text-[10px]">@item.CustomerName</span>
+                                    </td>
+                                    <td class="px-6 py-4 print:px-2 print:py-2">
+                                        <span class="text-xs text-gray-500 print:text-[9px]">@item.ProductName</span>
+                                        @if (!string.IsNullOrEmpty(item.Sorumlu))
+                                        {
+                                            <span class="block text-[10px] font-bold text-amber-600 mt-1 print:text-[8px]">
+                                                <i class="bi bi-person-badge mr-1"></i> Sorumlu: @item.Sorumlu
+                                            </span>
+                                        }
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="text-sm font-bold text-blue-600 print:text-[10px]">@(item.Quantity?.ToString("N2") ?? "0.00")</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="px-3 py-1 bg-gray-100 text-gray-600 rounded-lg text-xs font-mono font-bold print:bg-transparent print:p-0 print:text-[10px]">#@item.BatchNo</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="text-sm font-bold @(item.ProductTemp > 5 ? "text-red-600" : "text-emerald-600") print:text-[10px]">@item.ProductTemp°C</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="text-sm font-bold text-gray-800 print:text-[10px]">@item.VehicleTemp°C</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2 print:hidden">
+                                        <span class="text-xs text-gray-400 block truncate max-w-[125px]" title="@item.Email">@(string.IsNullOrEmpty(item.Email) ? "-" : item.Email)</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="text-sm font-bold text-gray-800 print:text-[10px]">@item.PreservationType</span>
+                                    </td>
+                                    <td class="px-6 py-4 text-center print:px-2 print:py-2">
+                                        <span class="px-3 py-1 @(item.GeneralStatus == "Uygun" || item.GeneralStatus == "UYGUN" ? "bg-emerald-100 text-emerald-700" : "bg-red-100 text-red-700") rounded-full text-[10px] font-black uppercase print:bg-transparent print:p-0 print:text-[9px]">
+                                            @item.GeneralStatus
+                                        </span>
+                                    </td>
+                                    <td class="px-6 py-4 text-right print:hidden">
+                                        <div class="flex justify-end gap-2">
+                                            <!-- Satır Bazlı E-Posta Gönderme Butonu -->
+                                            <button type="button" onclick="openRowEmailModal('@item.BatchNo', '@item.CustomerName', '@item.ProductName', '@(item.Quantity?.ToString("N2"))', '@item.ProductTemp', '@item.VehicleTemp', '@item.PreservationType', '@item.Date?.ToShortDateString()')" title="Bu Satırı PDF Eki Olarak E-Postala" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-50 text-gray-400 hover:bg-emerald-600 hover:text-white transition-all shadow-sm">
+                                                <i class="bi bi-envelope"></i>
+                                            </button>
+                                            <!-- Detay Butonu -->
+                                            <a href="/Shipment/Details/@item.Id" title="Görüntüle" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-50 text-gray-400 hover:bg-blue-600 hover:text-white transition-all shadow-sm">
+                                                <i class="bi bi-eye"></i>
+                                            </a>
+                                            <!-- Düzenle Butonu -->
+                                            <a href="/Shipment/UpdateShipment/@item.Id" title="Düzenle" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-50 text-gray-400 hover:bg-amber-500 hover:text-white transition-all shadow-sm">
+                                                <i class="bi bi-pencil-square"></i>
+                                            </a>
+                                            <!-- Sil Butonu -->
+                                            <a href="/Shipment/DeleteShipment/@item.Id" title="Sil" onclick="return confirm('Bu sevkiyat kaydını silmek istediğinize emin misiniz?')" class="w-8 h-8 flex items-center justify-center rounded-lg bg-gray-50 text-gray-400 hover:bg-red-600 hover:text-white transition-all shadow-sm">
+                                                <i class="bi bi-trash3"></i>
+                                            </a>
+                                        </div>
+                                    </td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Pagination Controls -->
+        <nav aria-label="Page navigation" class="mt-4 print:hidden">
+            <ul class="pagination justify-content-center flex gap-2">
+                <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { page = Model.CurrentPage - 1, limit = Model.PageSize, customer = ViewBag.Customer, date = ViewBag.Date })">Önceki</a>
+                </li>
+                @for (int i = 1; i <= Model.TotalPages; i++)
+                {
+                    <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                        <a class="page-link" href="@Url.Action("Index", new { page = i, limit = Model.PageSize, customer = ViewBag.Customer, date = ViewBag.Date })">@i</a>
+                    </li>
+                }
+                <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@Url.Action("Index", new { page = Model.CurrentPage + 1, limit = Model.PageSize, customer = ViewBag.Customer, date = ViewBag.Date })">Sonraki</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- 5. ÖZET DETAY ALANI (Hem Ekranda Hem Yazıcıda/PDF'te Görünür Tasarım) -->
+        <div class="mt-8 p-6 bg-white rounded-[2rem] border border-gray-100 shadow-sm print:border-2 print:border-black print:rounded-none print:shadow-none print:mt-6">
+            <h3 class="text-xs font-black text-gray-850 border-b border-gray-100 pb-3 mb-4 tracking-widest uppercase flex items-center gap-2 print:border-black print:text-[10px] print:text-black">
+                <i class="bi bi-info-circle-fill text-emerald-600 print:hidden"></i> DETAY
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs font-bold text-gray-700 print:text-[10px] print:grid-cols-2">
+                <div class="flex flex-col gap-3">
+                    <p class="flex items-center gap-1.5 border-b border-gray-50 pb-2 print:border-black">
+                        <span class="text-gray-400 font-extrabold print:text-black">Toplam Okutulan Ürün Sayısı:</span> 
+                        <span class="text-emerald-600 font-black text-sm">@total Adet</span>
+                    </p>
+                    
+                    <div class="border-b border-gray-50 pb-2 print:border-black">
+                        <span class="text-gray-400 font-extrabold block mb-1 print:text-black">Ürün Adı & Miktar:</span>
+                        <div class="flex flex-col gap-1 pl-3 border-l-2 border-emerald-500 print:border-black">
+                            @if (groupedProducts.Any())
+                            {
+                                foreach (var p in groupedProducts)
+                                {
+                                    <p class="text-gray-800 font-black flex justify-between print:text-black">
+                                        <span>• @p.ProductName:</span> 
+                                        <span class="font-bold text-blue-600 print:text-black">@p.TotalKg.ToString("N2") Kg</span>
+                                    </p>
+                                }
+                            }
+                            else
+                            {
+                                <p class="text-gray-400 italic">Kayıtlı ürün bulunmuyor.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col gap-3 md:pl-6 print:pl-6">
+                    <p class="flex items-center gap-1.5 border-b border-gray-50 pb-2 print:border-black">
+                        <span class="text-gray-400 font-extrabold print:text-black">Şoför Adı:</span> 
+                        <span class="text-gray-800 font-black print:text-black">
+                            @(distinctDrivers.Any() ? string.Join(", ", distinctDrivers) : "-")
+                        </span>
+                    </p>
+                    <p class="flex items-center gap-1.5 border-b border-gray-50 pb-2 print:border-black">
+                        <span class="text-gray-400 font-extrabold print:text-black">Plaka:</span> 
+                        <span class="text-gray-800 font-black print:text-black">
+                            @(distinctPlates.Any() ? string.Join(", ", distinctPlates) : "-")
+                        </span>
+                    </p>
+                    <div class="mt-2 md:text-right print:text-right flex flex-col md:items-end print:items-end justify-center">
+                        <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 print:text-black">Okutulan Ürünlerin Toplam Miktarı</p>
+                        <p class="text-2xl font-black text-blue-600 tracking-tight print:text-base print:text-black">@((Model?.Shipments ?? new List<ResultShipmentDto>()).Sum(x => x.Quantity ?? 0).ToString("N2")) KG</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- ========================================== -->
+<!-- PDF ÜRETİM ŞABLONU KAPLAYICI (GÖRÜNMEZ FAKAT ÇİZİLEBİLİR) -->
+<!-- ========================================== -->
+<div style="position: absolute; left: 0; top: 0; width: 0px; height: 0px; overflow: hidden; z-index: -9999; opacity: 0.01; pointer-events: none;">
+   <div id="pdfExportTemplate" style="width: 277mm; padding: 10px; background-color: white;">
+        
+        <!-- Resmi Evrak Başlık Bölümü -->
+       <table style="width: 100%; border: 2px solid black; border-collapse: collapse;">
+            <tr>
+                <td style="width: 25%; border: 2px solid black; padding: 15px; text-align: center; vertical-align: middle;">
+                    <span style="font-size: 20px; font-weight: 900; letter-spacing: -1px; display: block;">TARSAN</span>
+                    <span style="font-size: 8px; font-weight: bold; color: #555;">ET ÜRÜNLERİ</span>
+                </td>
+                <td style="width: 50%; border: 2px solid black; padding: 15px; text-align: center; vertical-align: middle;">
+                    <h2 style="font-size: 16px; font-weight: 900; margin: 0; letter-spacing: 2px; text-transform: uppercase;">SEVKİYAT KONTROL FORMU</h2>
+                    <span style="font-size: 8px; font-weight: bold; color: #666; display: block; margin-top: 5px;">DİJİTAL TAKİP VE ONAY SİSTEMİ</span>
+                </td>
+                <td style="width: 25%; border: 2px solid black; font-size: 8px; font-weight: bold; padding: 0;">
+                    <table style="width: 100%; border-collapse: collapse;">
+                        <tr style="border-bottom: 1px solid black;"><td style="padding: 4px; background-color: #f3f4f6; border-right: 1px solid black; width: 50%;">DOKÜMAN NO:</td><td style="padding: 4px;">TE-FR.03</td></tr>
+                        <tr style="border-bottom: 1px solid black;"><td style="padding: 4px; background-color: #f3f4f6; border-right: 1px solid black;">REVİZYON:</td><td style="padding: 4px;">2 / 06.02.2026</td></tr>
+                        <tr><td style="padding: 4px; background-color: #f3f4f6; border-right: 1px solid black;">SAYFA:</td><td style="padding: 4px;">1/1</td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Evrak Alt Detay Bilgileri -->
+        <table style="width: 100%; border: 2px solid black; border-top: none; border-collapse: collapse; margin-bottom: 15px; text-align: center; font-size: 10px; font-weight: bold; text-transform: uppercase;">
+            <tr style="border-bottom: 2px solid black;">
+                <td style="width: 33.33%; border-right: 2px solid black; padding: 10px;">
+                    <div style="color: #666; font-size: 7px; margin-bottom: 3px;">RAPOR TARİHİ</div>
+                    <div id="pdfRaporTarihi">@DateTime.Now.ToString("dd.MM.yyyy HH:mm")</div>
+                </td>
+                <td style="width: 33.33%; border-right: 2px solid black; padding: 10px;">
+                    <div style="color: #666; font-size: 7px; margin-bottom: 3px;">FİLTRE KRİTERİ</div>
+                    <div id="pdfFiltreKriteri">TÜM MÜŞTERİLER</div>
+                </td>
+                <td style="width: 33.33%; padding: 10px;">
+                    <div style="color: #666; font-size: 7px; margin-bottom: 3px;">TOPLAM KAYIT</div>
+                    <div id="pdfTotalKayıt" style="color: #047857;">@total ADET</div>
+                </td>
+            </tr>
+        </table>
+
+        <!-- Veri Tablosu (PDF Özel) -->
+        <table style="width: 100%; border: 2px solid black; border-collapse: collapse; font-size: 9px; text-align: left;">
+            <thead>
+                <tr style="background-color: #f3f4f6; border-bottom: 2px solid black; font-weight: bold; text-transform: uppercase;">
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 10%;">Tarih</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; width: 18%;">Müşteri</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; width: 18%;">Ürün</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 10%;">Miktar</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 10%;">Parti No</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 8%;">Ürün Isı</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 8%;">Araç Isı</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 8%;">Muhafaza</th>
+                    <th style="border: 1px solid black; padding: 6px 4px; text-align: center; width: 10%;">Durum</th>
+                </tr>
+            </thead>
+            <tbody id="pdfTableBody">
+                <!-- Dinamik Doldurulur -->
+            </tbody>
+        </table>
+
+        <!-- PDF'e Özel Detay/Özet Alanı -->
+        <div id="pdfSummarySection" style="margin-top: 15px; border: 2px solid black; padding: 10px; background-color: #fafafa; font-size: 9px;">
+            <div style="font-weight: 900; border-bottom: 1px solid black; padding-bottom: 4px; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px;">RAPOR DETAY VE ÖZET BİLGİLERİ</div>
+            <table style="width: 100%; border: none !important;">
+                <tr style="border: none !important;">
+                    <td style="width: 50%; vertical-align: top; border: none !important; padding: 0 10px 0 0;">
+                        <p style="margin: 0 0 4px 0;"><strong>Toplam Okutulan Ürün Sayısı:</strong> @total Adet</p>
+                        <p style="margin: 0 0 2px 0;"><strong>Ürün Adı & Miktar Detayları:</strong></p>
+                        <div style="padding-left: 10px;">
+                            @if (groupedProducts.Any())
+                            {
+                                foreach (var p in groupedProducts)
+                                {
+                                    <div style="margin-bottom: 2px;">• @p.ProductName: <span style="font-weight: bold; color: #1d4ed8;">@p.TotalKg.ToString("N2") Kg</span></div>
+                                }
+                            }
+                            else
+                            {
+                                <div style="color: #666; font-style: italic;">Kayıtlı ürün bulunmuyor.</div>
+                            }
+                        </div>
+                    </td>
+                    <td style="width: 50%; vertical-align: top; border: none !important; padding: 0 0 0 10px;">
+                        <p style="margin: 0 0 4px 0;"><strong>Şoför Adı:</strong> <span style="font-weight: bold;">@(distinctDrivers.Any() ? string.Join(", ", distinctDrivers) : "-")</span></p>
+                        <p style="margin: 0 0 4px 0;"><strong>Plaka:</strong> <span style="font-weight: bold;">@(distinctPlates.Any() ? string.Join(", ", distinctPlates) : "-")</span></p>
+                        <div style="margin-top: 10px; border-top: 1px dashed #ccc; padding-top: 4px;">
+                            <strong>Okutulan Ürünlerin Toplam Miktarı:</strong>
+                            <span style="font-size: 11px; font-weight: 900; color: #1d4ed8;">@((Model?.Shipments ?? new List<ResultShipmentDto>()).Sum(x => x.Quantity ?? 0).ToString("N2")) KG</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Resmi İmza/Onay Alanı -->
+        <div style="margin-top: 30px; display: flex; justify-content: space-between; font-size: 10px; font-weight: bold; text-align: center;">
+            <div style="width: 40%; border-top: 1px solid black; padding-top: 8px;">
+                <span style="color: #666; font-size: 8px; display: block; margin-bottom: 3px;">HAZIRLAYAN</span>
+                Kalite Güvence Sorumlusu
+            </div>
+            <div style="width: 40%; border-top: 1px solid black; padding-top: 8px;">
+                <span style="color: #666; font-size: 8px; display: block; margin-bottom: 3px;">KONTROL EDEN & ONAYLAYAN</span>
+                Sevkiyat / Operasyon Müdürü
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- BULK UPDATE TAIWLIND MODAL -->
+<div id="bulkUpdateModal" class="fixed inset-0 z-50 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
+        <!-- Background backdrop -->
+        <div class="fixed inset-0 bg-gray-500/75 transition-opacity" aria-hidden="true" onclick="closeBulkUpdateModal()"></div>
+
+        <!-- Centering trick -->
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+        <!-- Modal Box -->
+        <div class="inline-block align-bottom bg-white rounded-[2.5rem] text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full border border-gray-100">
+            <div class="bg-gradient-to-r from-amber-500 to-amber-600 px-6 py-6 flex items-center justify-between text-white">
+                <div class="flex items-center gap-3">
+                    <span class="p-3 bg-white/10 rounded-2xl"><i class="bi bi-pencil-square text-xl"></i></span>
+                    <div>
+                        <h3 class="text-base font-black tracking-tight" id="modal-title">Toplu Sevkiyat Güncelleme</h3>
+                        <p class="text-[10px] font-bold text-amber-100 uppercase tracking-widest"><span id="modalSelectedCount">0</span> adet seçili sevkiyat güncelleniyor</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeBulkUpdateModal()" class="text-white hover:text-amber-100 transition-colors">
+                    <i class="bi bi-x-circle-fill text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="bg-gray-50 px-6 py-6">
+                <!-- Informational Note -->
+                <div class="mb-6 p-4 bg-blue-50 border border-blue-100 rounded-2xl text-xs font-bold text-blue-700 flex items-start gap-2.5">
+                    <i class="bi bi-info-circle-fill text-base text-blue-500 mt-0.5"></i>
+                    <div>
+                        Güncellemek istediğiniz alanların yanındaki onay kutusunu (<span class="text-emerald-600">✓</span>) işaretleyin. İşaretlenmeyen alanlardaki mevcut veriler korunacaktır.
+                    </div>
+                </div>
+
+                <!-- Custom validation feedback inside the modal -->
+                <div id="bulkErrorFeedback" class="mb-6 p-4 bg-rose-50 border border-rose-100 text-rose-700 font-bold rounded-2xl text-xs hidden flex items-start gap-2.5">
+                    <i class="bi bi-exclamation-triangle-fill text-base text-rose-500 mt-0.5"></i>
+                    <span id="bulkErrorFeedbackText"></span>
+                </div>
+
+                <!-- Fields Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Date Input -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkDate" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Sevkiyat Tarihi</span>
+                            </label>
+                        </div>
+                        <input type="date" id="bulkDate" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Customer Dropdown -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkCustomer" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Müşteri Adı</span>
+                            </label>
+                        </div>
+                        <select id="bulkCustomer" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled>
+                            <option value="">Seçiniz...</option>
+                            @if (ViewBag.Customers != null)
+                            {
+                                foreach (var cust in (List<string>)ViewBag.Customers)
+                                {
+                                    <option value="@cust">@cust</option>
+                                }
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Muhafaza Durumu -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkPreservation" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Muhafaza Durumu</span>
+                            </label>
+                        </div>
+                        <select id="bulkPreservation" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled>
+                            <option value="">Seçiniz...</option>
+                            <option value="TAZE">TAZE</option>
+                            <option value="DONUK">DONUK</option>
+                            <option value="SOĞUTULMUŞ">SOĞUTULMUŞ</option>
+                        </select>
+                    </div>
+
+                    <!-- Genel Durum -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkStatus" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Genel Durum</span>
+                            </label>
+                        </div>
+                        <select id="bulkStatus" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled>
+                            <option value="">Seçiniz...</option>
+                            <option value="Uygun">Uygun</option>
+                            <option value="Uygun Değil">Uygun Değil</option>
+                        </select>
+                    </div>
+
+                    <!-- Ürün Isısı -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkProductTemp" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Ürün Isısı (°C)</span>
+                            </label>
+                        </div>
+                        <input type="text" inputmode="decimal" id="bulkProductTemp" placeholder="Örn: 4.0" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Araç Isısı -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkVehicleTemp" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Araç Isısı (°C)</span>
+                            </label>
+                        </div>
+                        <input type="text" inputmode="decimal" id="bulkVehicleTemp" placeholder="Örn: 2.0" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Araç Plakası -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkPlate" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Araç Plakası</span>
+                            </label>
+                        </div>
+                        <input type="text" id="bulkPlate" placeholder="Örn: 34ABC123" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Sürücü Adı -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkDriver" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Sürücü Adı</span>
+                            </label>
+                        </div>
+                        <input type="text" id="bulkDriver" placeholder="Örn: Ahmet Yılmaz" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Onaylayan -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkApproved" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Onaylayan</span>
+                            </label>
+                        </div>
+                        <input type="text" id="bulkApproved" placeholder="Örn: Mehmet Şef" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- Hazırlayan -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkPrepared" class="field-toggle-checkbox w-4 h-4 rounded border-gray-350 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>Hazırlayan</span>
+                            </label>
+                        </div>
+                        <input type="text" id="bulkPrepared" placeholder="Örn: Ali Usta" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+
+                    <!-- E-posta (Mail) -->
+                    <div class="bg-white p-4 rounded-2xl border border-gray-100 flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider flex items-center gap-1.5 select-none" style="cursor: pointer;">
+                                <input type="checkbox" id="chkEmail" class="field-toggle-checkbox w-4 h-4 rounded border-gray-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer" />
+                                <span>E-posta (Mail)</span>
+                            </label>
+                        </div>
+                        <input type="email" id="bulkEmail" placeholder="Örn: ornek@tarsan.com.tr" class="bulk-input-field w-full px-4 py-2.5 bg-gray-50 border border-gray-100 rounded-xl outline-none focus:bg-white text-sm font-bold text-gray-800 disabled:opacity-50" disabled />
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-gray-100 px-6 py-4 flex flex-col sm:flex-row justify-end gap-3 rounded-b-[2.5rem]">
+                <button type="button" onclick="closeBulkUpdateModal()" class="px-5 py-3 bg-white border border-gray-200 text-gray-700 text-sm font-bold rounded-xl hover:bg-gray-50 transition-colors">
+                    Vazgeç
+                </button>
+                <button type="button" onclick="submitBulkUpdate()" class="px-6 py-3 bg-amber-500 text-white text-sm font-black rounded-xl hover:bg-amber-600 transition-all flex items-center justify-center gap-2 shadow-lg shadow-amber-100" id="btnSubmitBulk">
+                    <i class="bi bi-check-circle-fill"></i> DEĞİŞİKLİKLERİ UYGULA
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 1. Genel Rapor E-Posta Modali (Sorgu Formundaki E-Posta Butonu İçin)
+    function openReportEmailModal() {
+        $("#emailTo").val("");
+        
+        let customer = "@(ViewBag.Customer ?? "")";
+        let date = "@(ViewBag.Date ?? "")";
+        let totalCount = "@total";
+
+        let subject = "Tarsan Sevkiyat Raporu";
+        if (customer) subject += ` - Müşteri: ${customer}`;
+        if (date) subject += ` - Tarih: ${date}`;
+
+        $("#emailSubject").val(subject);
+
+        let mailBody = `Merhaba,\n\nTarsan Et Ürünleri sevkiyat kontrol ve izlenebilirlik rapor dökümanı ekte resmi kontrol formu (PDF) olarak tarafınıza sunulmuştur.\n\nİyi çalışmalar dileriz.`;
+        $("#emailBody").val(mailBody);
+
+        // PDF Tablo Şablonunu orijinal tüm satırlarla besle (İşlemler sütununu temizleyerek)
+        let cleanedRows = "";
+        $("#originalTableBodyForPdf tr").each(function() {
+            let row = $(this).clone();
+            // Bulk select checkbox'ını ve işlemler butonlarını kaldıracağız
+            row.find("td:first-child").remove(); // Checkbox sütununu kaldır
+            row.find("td:last-child").remove(); // "İşlemler" sütununu kaldır
+            
+            // Border ve genel tablo hücre stillerini ekle
+            row.find("td").css({
+                "border": "1px solid black",
+                "padding": "6px 4px",
+                "font-size": "9px"
+            });
+            cleanedRows += `<tr style="border: 1px solid black;">${row.html()}</tr>`;
+        });
+
+        $("#pdfTableBody").html(cleanedRows);
+        $("#pdfTotalKayıt").text(totalCount + " ADET");
+        $("#pdfFiltreKriteri").text((customer ? customer : "TÜM MÜŞTERİLER") + (date ? " / " + date : ""));
+
+        $("#emailModal").removeClass("hidden");
+    }
+
+    // 2. Satır Bazlı E-Posta Modali (Tablodaki Zarf Butonu İçin)
+    function openRowEmailModal(lotNo, customerName, productName, quantity, productTemp, vehicleTemp, preservationType, dateStr) {
+        $("#emailTo").val("");
+        $("#emailSubject").val(`Sevkiyat Detayı - Lot No: #${lotNo}`);
+
+        let mailBody = `Merhaba,\n\n#${lotNo} lot numaralı sevkiyatımıza ait resmi dijital kontrol formu ekte PDF dökümanı olarak sunulmuştur.\n\nİyi çalışmalar dileriz.`;
+        $("#emailBody").val(mailBody);
+
+        // PDF tablosuna sadece tıklanan tek satırı yükle
+        let tempColorClass = parseFloat(productTemp) > 5 ? "color: red;" : "color: #047857;";
+        let singleRowHtml = `
+            <tr style="border: 1px solid black;">
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-weight: bold;">${dateStr}</td>
+                <td style="border: 1px solid black; padding: 6px 4px; font-weight: bold;">${customerName}</td>
+                <td style="border: 1px solid black; padding: 6px 4px;">${productName}</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; color: #1d4ed8; font-weight: bold;">${quantity}</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-family: monospace;">#${lotNo}</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-weight: bold; ${tempColorClass}">${productTemp}°C</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-weight: bold;">${vehicleTemp}°C</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-weight: bold;">${preservationType}</td>
+                <td style="border: 1px solid black; padding: 6px 4px; text-align: center; font-weight: bold;">UYGUN</td>
+            </tr>
+        `;
+        
+        $("#pdfTableBody").html(singleRowHtml);
+        $("#pdfTotalKayıt").text("1 ADET");
+        $("#pdfFiltreKriteri").text(`TEKİL SEVKİYAT (#${lotNo})`);
+
+        $("#emailModal").removeClass("hidden");
+    }
+
+    // 3. Modali Kapatma Fonksiyonu
+    function closeEmailModal() {
+        $("#emailModal").addClass("hidden");
+    }
+
+    // 4. HTML Raporu PDF Yapıp Sunucuya Gönderen Fonksiyon (ANA AKIŞ)
+    function sendMailWithPdfAttachment() {
+        let toEmail = $("#emailTo").val().trim();
+        let subjectEmail = $("#emailSubject").val().trim();
+        let bodyEmail = $("#emailBody").val();
+
+        if (!toEmail) {
+            alert("Lütfen alıcı e-posta adresini giriniz ❗");
+            return;
+        }
+
+        let btn = $("#btnSendMail");
+        btn.html('<span class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-1"></span> Rapor Çiziliyor...').prop('disabled', true);
+
+        const element = document.getElementById('pdfExportTemplate');
+        
+        // PDF Ayarları: A4 Yatay (Landscape)
+        const opt = {
+            margin: 10,
+            filename: 'Tarsan_Sevkiyat_Formu.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { 
+                scale: 3,
+                useCORS: true 
+            },
+            jsPDF: { 
+                unit: 'mm', 
+                format: 'a4', 
+                orientation: 'landscape'
+            }
+        };
+
+        // Tek seferde işlem yap
+        html2pdf().set(opt).from(element).outputPdf('blob').then(function (blob) {
+            const reader = new FileReader();
+            reader.onloadend = function () {
+                let payload = {
+                    To: toEmail,
+                    Subject: subjectEmail,
+                    Body: bodyEmail,
+                    PdfBase64: reader.result.split(',')[1],
+                    FileName: "Tarsan_Sevkiyat_Kontrol_Formu.pdf"
+                };
+
+                $.ajax({
+                    url: "/api/Email/send",
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function() {
+                        alert("E-posta başarıyla gönderildi.");
+                        closeEmailModal();
+                        btn.html('<i class="bi bi-send-fill"></i> Belgeyi PDF Ekle & Gönder').prop('disabled', false);
+                    },
+                    error: function() {
+                        alert("Bir hata oluştu veya E-posta sunucusuna erişilemedi.");
+                        btn.html('<i class="bi bi-send-fill"></i> Belgeyi PDF Ekle & Gönder').prop('disabled', false);
+                    }
+                });
+            };
+            reader.readAsDataURL(blob);
+        });
+    }
+
+    // 5. BULK UPDATE MODAL FONKSİYONLARI
+    function openBulkUpdateModal() {
+        $('#bulkErrorFeedback').addClass('hidden');
+        $('#bulkErrorFeedbackText').text('');
+        
+        // Reset inputs & disabled states
+        $('.field-toggle-checkbox').prop('checked', false);
+        $('.bulk-input-field').prop('disabled', true).removeClass('bg-white').addClass('bg-gray-50').val('');
+        
+        $('#bulkUpdateModal').removeClass('hidden');
+    }
+
+    function closeBulkUpdateModal() {
+        $('#bulkUpdateModal').addClass('hidden');
+    }
+
+    function submitBulkUpdate() {
+        let selectedIds = [];
+        $('.row-checkbox:checked').each(function() {
+            selectedIds.push(parseInt($(this).val()));
+        });
+
+        if (selectedIds.length === 0) {
+            $('#bulkErrorFeedbackText').text('⚠️ Hata: Güncellenecek kayıt bulunamadı.');
+            $('#bulkErrorFeedback').removeClass('hidden');
+            return;
+        }
+
+        let payload = {
+            ids: selectedIds,
+            shipmentIds: selectedIds,
+            updateDate: $('#chkDate').is(':checked'),
+            date: $('#chkDate').is(':checked') ? $('#bulkDate').val() : null,
+            updateCustomerName: $('#chkCustomer').is(':checked'),
+            customerName: $('#chkCustomer').is(':checked') ? $('#bulkCustomer').val() : null,
+            updatePreservationType: $('#chkPreservation').is(':checked'),
+            preservationType: $('#chkPreservation').is(':checked') ? $('#bulkPreservation').val() : null,
+            updateGeneralStatus: $('#chkStatus').is(':checked'),
+            generalStatus: $('#chkStatus').is(':checked') ? $('#bulkStatus').val() : null,
+            updateProductTemp: $('#chkProductTemp').is(':checked'),
+            productTemp: $('#chkProductTemp').is(':checked') ? parseFloat($('#bulkProductTemp').val().replace(/,/g, '.')) : null,
+            updateVehicleTemp: $('#chkVehicleTemp').is(':checked'),
+            vehicleTemp: $('#chkVehicleTemp').is(':checked') ? parseFloat($('#bulkVehicleTemp').val().replace(/,/g, '.')) : null,
+            updateNumberPlate: $('#chkPlate').is(':checked'),
+            numberPlate: $('#chkPlate').is(':checked') ? $('#bulkPlate').val() : null,
+            updateDriverName: $('#chkDriver').is(':checked'),
+            driverName: $('#chkDriver').is(':checked') ? $('#bulkDriver').val() : null,
+            updateApprovedBy: $('#chkApproved').is(':checked'),
+            approvedBy: $('#chkApproved').is(':checked') ? $('#bulkApproved').val() : null,
+            updatePreparedBy: $('#chkPrepared').is(':checked'),
+            preparedBy: $('#chkPrepared').is(':checked') ? $('#bulkPrepared').val() : null,
+            updateEmail: $('#chkEmail').is(':checked'),
+            email: $('#chkEmail').is(':checked') ? $('#bulkEmail').val() : null
+        };
+
+        let anyChecked = $('.field-toggle-checkbox:checked').length > 0;
+        if (!anyChecked) {
+            $('#bulkErrorFeedbackText').text('⚠️ Hata: Lütfen güncellemek için en az bir alanı işaretleyin.');
+            $('#bulkErrorFeedback').removeClass('hidden');
+            return;
+        }
+
+        let btn = $('#btnSubmitBulk');
+        btn.html('<span class="inline-block animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-1"></span> Güncelleniyor...').prop('disabled', true);
+
+        $.ajax({
+            url: '/api/shipments/bulk-update',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(payload),
+            success: function(response) {
+                alert('Tebrikler! Seçili sevkiyatlar toplu olarak başarıyla güncellendi.');
+                location.reload();
+            },
+            error: function(xhr) {
+                btn.html('<i class="bi bi-check-circle-fill"></i> DEĞİŞİKLİKLERİ UYGULA').prop('disabled', false);
+                let errorMsg = 'Toplu güncelleme sırasında bir hata oluştu.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errorMsg = xhr.responseJSON.message;
+                } else if (xhr.responseText) {
+                    try {
+                        let parsed = JSON.parse(xhr.responseText);
+                        if (parsed.message) errorMsg = parsed.message;
+                    } catch(e) {}
+                }
+                $('#bulkErrorFeedbackText').text('❌ ' + errorMsg);
+                $('#bulkErrorFeedback').removeClass('hidden');
+            }
+        });
+    }
+
+    $(document).ready(function () {
+        // Select2 Default Settings
+        $('#customerFilter').select2({
+            placeholder: "Müşteri ara...",
+            allowClear: true,
+            width: '100%',
+            minimumResultsForSearch: 0
+        });
+
+        // Toggle disable on input fields inside bulk modal based on check state
+        $('.field-toggle-checkbox').on('change', function() {
+            let container = $(this).closest('.bg-white');
+            let inputField = container.find('.bulk-input-field');
+            if (this.checked) {
+                inputField.prop('disabled', false).removeClass('bg-gray-50').addClass('bg-white');
+            } else {
+                inputField.prop('disabled', true).removeClass('bg-white').addClass('bg-gray-50').val('');
+            }
+        });
+
+        // Automatically set temperatures to -10 when preservation status is selected as DONUK in bulk edit modal
+        $('#bulkPreservation').on('change', function() {
+            let val = $(this).val();
+            if (val === 'DONUK') {
+                if (!$('#chkProductTemp').is(':checked')) {
+                    $('#chkProductTemp').prop('checked', true).trigger('change');
+                }
+                if (!$('#chkVehicleTemp').is(':checked')) {
+                    $('#chkVehicleTemp').prop('checked', true).trigger('change');
+                }
+                $('#bulkProductTemp').val('-10');
+                $('#bulkVehicleTemp').val('-10');
+            }
+        });
+
+        // Initialize checkboxes & multi-selection actions
+        $('#selectAll').on('change', function() {
+            $('.row-checkbox').prop('checked', this.checked).trigger('change');
+        });
+
+        $(document).on('change', '.row-checkbox', function() {
+            let selectedCount = $('.row-checkbox:checked').length;
+            let totalCheckboxes = $('.row-checkbox').length;
+            
+            $('#selectAll').prop('checked', selectedCount === totalCheckboxes);
+            $('#selectedCount').text(selectedCount);
+            $('#modalSelectedCount').text(selectedCount);
+            
+            if (selectedCount > 0) {
+                $('#bulkActionToolbar').slideDown(200).removeClass('hidden');
+            } else {
+                $('#bulkActionToolbar').slideUp(200, function() {
+                    $(this).addClass('hidden');
+                });
+            }
+        });
+    });
+</script>
+
+<style>
+    @@media print {
+        @@page { size: A4; margin: 1cm; }
+        body { background-color: white !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        .min-h-screen { min-height: 0 !important; padding-bottom: 0 !important; background-color: white !important; }
+        .print\:hidden, .sticky, button, a { display: none !important; }
+        .max-w-7xl { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+        .bg-white { border: none !important; background-color: white !important; }
+        
+        /* Tablo Düzenlemeleri */
+        table { width: 100% !important; border-collapse: collapse !important; border: 2px solid black !important; }
+        th, td { border: 1px solid black !important; padding: 6px 4px !important; color: black !important; word-wrap: break-word !important; }
+        th { background-color: #f3f4f6 !important; font-weight: 900 !important; text-transform: uppercase !important; font-size: 9px !important; }
+        td { font-size: 9px !important; font-weight: bold !important; }
+        
+        thead { display: table-header-group !important; }
+        tr { page-break-inside: avoid !important; }
+        
+        .text-emerald-600, .text-emerald-700 { color: #059669 !important; }
+        .text-red-600 { color: #dc2626 !important; }
+        .bg-emerald-100 { background-color: #d1fae5 !important; }
+        .bg-red-100 { background-color: #fee2e2 !important; }
+    }
+</style>
+
+
+

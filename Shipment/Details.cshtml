@@ -1,0 +1,152 @@
+﻿@model ShipmentDto.ResultShipmentDto
+@{
+    ViewData["Title"] = "Sevkiyat Detayı";
+}
+
+
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<div class="min-h-screen bg-gray-200 py-12 px-0 flex flex-col items-center gap-6 print:bg-white print:py-0 print:px-0">
+
+    <!-- Yazdır Butonu (Ekranda görünür, kağıtta gizlenir) -->
+    <div class="w-[210mm] flex justify-between items-center print:hidden px-4">
+        <a href="/Shipment/Index" class="text-gray-600 font-bold flex items-center gap-2"><i class="bi bi-arrow-left"></i> Listeye Dön</a>
+        <button onclick="window.print()" class="bg-gray-800 text-white px-6 py-2 rounded-xl font-bold flex items-center gap-2 shadow-lg hover:bg-black transition-all">
+            <i class="bi bi-printer"></i> Formu Yazdır
+        </button>
+    </div>
+
+    <!-- A4 Döküman Gövdesi -->
+    <div class="bg-white w-[210mm] min-h-[297mm] py-8 px-0 shadow-2xl border border-gray-300 print:shadow-none print:border-none print:m-0 print:w-full print:p-0">
+
+        <!-- Resmi Header Tablosu -->
+        <div class="border-2 border-black flex mb-8 mx-0">
+            <div class="w-1/4 p-4 border-r-2 border-black flex items-center justify-center">
+                <img src="/images/Tarsan-logo.png" alt="Tarsan" class="h-16 object-contain" />
+            </div>
+            <div class="w-2/4 p-4 border-r-2 border-black flex flex-col items-center justify-center text-center">
+                <h1 class="text-2xl font-black tracking-widest leading-tight">SEVKİYAT KONTROL</h1>
+                <h1 class="text-2xl font-black tracking-widest leading-tight">FORMU</h1>
+            </div>
+            <div class="w-1/4 text-[10px] font-bold">
+                <div class="border-b border-black p-2 flex justify-between"><span>DOKÜMAN NO:</span><span>TE-FR.03</span></div>
+                <div class="border-b border-black p-2 flex justify-between"><span>YAYIN TARİHİ:</span><span>01.01.2024</span></div>
+                <div class="border-b border-black p-2 flex justify-between"><span>REVİZYON NO:</span><span>2</span></div>
+                <div class="p-2 flex justify-between"><span>SAYFA NO:</span><span>1/1</span></div>
+            </div>
+        </div>
+
+        <!-- Form İçeriği -->
+        <div class="mb-6 px-0">
+            <p class="text-lg font-black border-b-2 border-black inline-block pb-1">TARİH: @Model.Date?.ToShortDateString()</p>
+        </div>
+
+
+        <table class="w-full border-2 border-black text-center text-[10px] table-fixed mx-0">
+            <thead class="bg-gray-100 font-bold">
+                <tr class="border-b-2 border-black">
+                    <th class="border-r border-black p-2 w-[12%]">MÜŞTERİ ADI</th>
+                    <th class="border-r border-black p-2 w-[12%]">ÜRÜN ADI</th>
+                    <th class="border-r border-black p-2 w-[8%]">MİKTAR</th>
+                    <th class="border-r border-black p-2 w-[10%]">MUHAFAZA</th>
+                    <th class="border-r border-black p-2 w-[10%]">PARTİ NO</th>
+                    <th class="border-r border-black p-2 w-[8%]">°C ÜRÜN</th>
+                    <th class="border-r border-black p-2 w-[8%]">°C ARAÇ</th>
+                    <th class="border-r border-black p-2 w-[10%]">DURUM</th>
+                    <th class="border-r border-black p-2 w-[10%]">PLAKA</th>
+                    <th class="border-r border-black p-2 w-[12%]">ŞOFÖR AD/SOYAD</th>
+                    <th class="p-2 w-[8%]">SKT</th>
+                </tr>
+            </thead>
+            <tbody class="font-bold">
+                <tr class="h-20">
+                    <td class="border-r border-black p-2 break-words">@Model.CustomerName</td>
+                    <td class="border-r border-black p-2 break-words">
+                        @Model.ProductName
+                        @if (!string.IsNullOrEmpty(Model.Sorumlu))
+                        {
+                            <div class="block text-[8px] font-bold text-amber-700 mt-1">Sorumlu: @Model.Sorumlu</div>
+                        }
+                    </td>
+                    <td class="border-r border-black p-2 font-black">@Model.Quantity?.ToString("N2")</td>
+                    <td class="border-r border-black p-2 break-words">@Model.PreservationType</td>
+                    <td class="border-r border-black p-2 break-words">@Model.BatchNo</td>
+                    <td class="border-r border-black p-2 text-lg">@Model.ProductTemp°</td>
+                    <td class="border-r border-black p-2 text-lg">@Model.VehicleTemp°</td>
+                    <td class="border-r border-black p-2 break-words">@Model.GeneralStatus</td>
+                    <td class="border-r border-black p-2 break-words">@Model.NumberPlate</td>
+                    <td class="border-r border-black p-2 break-words">@Model.DriverName</td>
+                    <td class="p-2 break-words">@Model.ExpiryDate?.ToShortDateString()</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- İzlenebilirlik Barkodu Alanı -->
+        <div class="mt-8 border-2 border-black p-1 mx-0">
+            <p class="text-[10px] font-black uppercase mb-0">İZLENEBİLİRLİK BARKODU / NOTLAR:</p>
+            <div class="h-10 flex items-center justify-center text-gray-400 italic">
+                @if (!string.IsNullOrEmpty(Model.TraceabilityBarcode))
+                {
+                    <div class="text-black not-italic font-mono text-lg">@Model.TraceabilityBarcode</div>
+                }
+                else
+                {
+                    <span>Barkod veya not bulunmamaktadır.</span>
+                }
+            </div>
+        </div>
+
+        <!-- İmza Alanları -->
+        <div class="mt-24 flex justify-between px-0">
+            <div class="text-center w-64">
+                <p class="font-black border-b-2 border-black pb-2 mb-4 uppercase">HAZIRLAYAN: @Model.PreparedBy</p>
+                <p class="text-xs font-bold">İMZA</p>
+            </div>
+            <div class="text-center w-64">
+                <p class="font-black border-b-2 border-black pb-2 mb-4 uppercase">ONAY: @Model.ApprovedBy</p>
+                <p class="text-xs font-bold">İMZA</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    @@page {
+        size: A4 portrait;
+        margin: 0;
+    }
+
+    @@media print {
+        body {
+            background: white !important;
+            padding: 0 !important;
+            margin: 0 !important;
+        }
+
+        .print\:hidden {
+            display: none !important;
+        }
+
+        .print\:shadow-none {
+            box-shadow: none !important;
+        }
+
+        .print\:border-none {
+            border: none !important;
+        }
+
+        .print\:m-0 {
+            margin: 0 !important;
+        }
+
+        .print\:w-full {
+            width: 100% !important;
+        }
+
+        .print\:p-0 {
+            padding: 20mm !important; /* Standard A4 padding for print */
+        }
+    }
+</style>

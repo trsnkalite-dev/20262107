@@ -1,0 +1,475 @@
+﻿@using Newtonsoft.Json
+@model List<ShipmentDto.ResultShipmentDto>
+
+
+
+@{
+    Layout = null;
+    ViewData["Title"] = "Sevkiyat Analiz Dashboard";
+    var total = Model.Count;
+    var highTemp = Model.Count(x => x.ProductTemp > 5);
+    var avgProductTemp = Model.Any() ? Model.Average(x => x.ProductTemp) : 0;
+    var avgVehicleTemp = Model.Any() ? Model.Average(x => x.VehicleTemp) : 0;
+}
+
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewData["Title"]</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <style>
+        @@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+
+        @@media print {
+            .no-print { display: none !important; }
+            
+            body.print-report-only { background: white !important; }
+            
+            body.print-report-only header,
+            body.print-report-only footer,
+            body.print-report-only #summaryStats,
+            body.print-report-only #chartsRow,
+            body.print-report-only #pivotSection {
+                display: none !important;
+            }
+
+            body.print-report-only #printAreaContainer {
+                display: block !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: none !important;
+                box-shadow: none !important;
+                position: relative !important;
+            }
+
+            body.print-report-only #printArea {
+                display: block !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900">
+
+    <div class="min-h-screen flex flex-col" id="printAreaParent">
+        <!-- Header -->
+        <header class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="bg-emerald-600 p-2 rounded-lg shadow-lg shadow-emerald-100">
+                        <i class="bi bi-bar-chart-fill text-white"></i>
+                    </div>
+                    <h1 class="text-xl font-black tracking-tighter text-gray-800 uppercase">SEVKİYAT <span class="text-emerald-600">ANALİZ</span></h1>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="/Shipment/Index" class="text-sm font-bold text-gray-500 hover:text-emerald-600 transition-colors flex items-center gap-2">
+                        <i class="bi bi-arrow-left"></i> Listeye Dön
+                    </a>
+                    <button onclick="window.print()" class="bg-gray-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-black transition-all flex items-center gap-2">
+                        <i class="bi bi-printer"></i> YAZDIR
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl mx-auto w-full px-4 py-8">
+            
+            <!-- Summary Stats -->
+            <div id="summaryStats" class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-blue-50 p-3 rounded-2xl text-blue-600"><i class="bi bi-truck"></i></div>
+                        <span class="text-[10px] font-black text-gray-400 uppercase">Toplam Sevk</span>
+                    </div>
+                    <p class="text-3xl font-black text-gray-800">@total</p>
+                    <p class="text-xs text-gray-400 mt-1 font-medium">Sistemdeki tüm kayıtlar</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-red-50 p-3 rounded-2xl text-red-600"><i class="bi bi-thermometer-high"></i></div>
+                        <span class="text-[10px] font-black text-gray-400 uppercase">Kritik Isı</span>
+                    </div>
+                    <p class="text-3xl font-black text-red-600">@highTemp</p>
+                    <p class="text-xs text-gray-400 mt-1 font-medium">>5°C olan sevkiyatlar</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-emerald-50 p-3 rounded-2xl text-emerald-600"><i class="bi bi-snow"></i></div>
+                        <span class="text-[10px] font-black text-gray-400 uppercase">Ort. Ürün Isısı</span>
+                    </div>
+                    <p class="text-3xl font-black text-emerald-600">@avgProductTemp?.ToString("N1")°C</p>
+                    <p class="text-xs text-gray-400 mt-1 font-medium">Genel ortalama</p>
+                </div>
+                <div class="bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="bg-amber-50 p-3 rounded-2xl text-amber-600"><i class="bi bi-speedometer2"></i></div>
+                        <span class="text-[10px] font-black text-gray-400 uppercase">Ort. Araç Isısı</span>
+                    </div>
+                    <p class="text-3xl font-black text-amber-600">@avgVehicleTemp?.ToString("N1")°C</p>
+                    <p class="text-xs text-gray-400 mt-1 font-medium">Genel ortalama</p>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div id="chartsRow" class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-black text-gray-800 mb-6 flex items-center gap-2">
+                        <i class="bi bi-pie-chart text-emerald-600"></i> Müşteri Dağılımı
+                    </h3>
+                    <div id="customerChart"></div>
+                </div>
+                <div class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100">
+                    <h3 class="text-lg font-black text-gray-800 mb-6 flex items-center gap-2">
+                        <i class="bi bi-graph-up text-blue-600"></i> Isı Trend Analizi
+                    </h3>
+                    <div id="tempTrendChart"></div>
+                </div>
+            </div>
+
+            <!-- Pivot Table Section -->
+            <div id="pivotSection" class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 mb-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+                    <div>
+                        <h3 class="text-xl font-black text-gray-800 uppercase tracking-tight">Dinamik Veri Analizi (Pivot)</h3>
+                        <p class="text-xs font-bold text-gray-400 mt-1 uppercase tracking-widest">Verileri GrupNamelandırın ve özetleyin</p>
+                    </div>
+                    <div class="flex flex-wrap gap-4">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] font-black text-emerald-600 uppercase ml-1">GrupNamelandır</label>
+                            <select id="groupBy" class="bg-gray-50 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="CustomerName">Müşteri</option>
+                                <option value="ProductName">Ürün</option>
+                                <option value="GeneralStatus">Durum</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] font-black text-emerald-600 uppercase ml-1">Metrik</label>
+                            <select id="metric" class="bg-gray-50 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none">
+                                <option value="count">Kayıt Sayısı</option>
+                                <option value="sumQuantity">Toplam Miktar (KG)</option>
+                                <option value="avgTemp">Ort. Ürün Isısı</option>
+                                <option value="maxTemp">Max Ürün Isısı</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <button onclick="updatePivot()" class="bg-emerald-600 text-white px-6 py-2 rounded-xl font-bold hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100">
+                                ANALİZ ET
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="pivotTable">
+                        <thead>
+                            <tr class="bg-gray-50 text-gray-400 text-[10px] font-black uppercase tracking-widest border-b">
+                                <th class="px-6 py-4" id="pivotHeaderGroup">GrupName</th>
+                                <th class="px-6 py-4 text-center" id="pivotHeaderMetric">DEĞER</th>
+                                <th class="px-6 py-4 text-right">YÜZDE (%)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50" id="pivotBody">
+                            <!-- JS will populate -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Detailed Shipment Report Section -->
+            <div id="printAreaContainer" class="bg-white p-8 rounded-[2.5rem] shadow-sm border border-gray-100 mb-8">
+                <div class="flex items-center justify-between mb-8 no-print">
+                    <div>
+                        <h3 class="text-xl font-black text-gray-800 uppercase tracking-tight">Sevkiyat Detay Analizi</h3>
+                        <p class="text-xs font-bold text-gray-400 mt-1 uppercase tracking-widest">Tarih - Müşteri - Ürün - Miktar Kırılımı</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] font-black text-gray-400 uppercase ml-1">Tarih</label>
+                            <input type="date" id="reportDateFilter" class="bg-gray-50 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none" onchange="updateDetailedReport()" />
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] font-black text-gray-400 uppercase ml-1">Müşteri</label>
+                            <select id="reportCustomerFilter" class="bg-gray-50 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none" onchange="updateDetailedReport()">
+                                <option value="">Tümü</option>
+                            </select>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <label class="text-[10px] font-black text-gray-400 uppercase ml-1">Ürün</label>
+                            <select id="reportProductFilter" class="bg-gray-50 border-none rounded-xl px-4 py-2 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none" onchange="updateDetailedReport()">
+                                <option value="">Tümü</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end gap-2">
+                            <button type="button" onclick="printDetailedReport()" class="bg-gray-800 text-white px-4 py-2 rounded-xl font-bold hover:bg-black transition-all h-[38px] flex items-center gap-2 shadow-lg">
+                                <i class="bi bi-printer"></i> YAZDIR
+                            </button>
+                            <button type="button" onclick="resetReportFilter()" class="bg-gray-100 text-gray-500 p-2 rounded-xl hover:bg-gray-200 transition-all h-[38px] w-[38px] flex items-center justify-center">
+                                <i class="bi bi-arrow-counterclockwise"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="printArea">
+                    <!-- Print Only Header -->
+                    <div class="hidden print:block mb-8 border-b-2 border-black pb-4">
+                        <div class="flex justify-between items-center">
+                            <h1 class="text-2xl font-black uppercase">SEVKİYAT DETAY RAPORU</h1>
+                            <div class="text-right text-[10px] font-bold">
+                                <p>TARİH: @DateTime.Now.ToString("dd.MM.yyyy HH:mm")</p>
+                                <p id="printFilterInfo"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-400 text-[10px] font-black uppercase tracking-widest border-b print:bg-gray-100 print:text-black">
+                                    <th class="px-6 py-4">TARİH</th>
+                                    <th class="px-6 py-4">MÜŞTERİ</th>
+                                    <th class="px-6 py-4">ÜRÜN</th>
+                                    <th class="px-6 py-4 text-right">MİKTAR (KG)</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-50 print:divide-gray-200" id="detailedReportBody">
+                                <!-- JS will populate -->
+                            </tbody>
+                            <tfoot>
+                                <tr class="bg-gray-50 font-black text-gray-800 print:bg-gray-100">
+                                    <td colspan="3" class="px-6 py-4 text-right text-[10px] uppercase tracking-widest text-gray-400 print:text-black">Genel Toplam</td>
+                                    <td class="px-6 py-4 text-right text-emerald-600 print:text-black" id="detailedReportTotal">0.00 KG</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <footer class="bg-white border-t border-gray-100 py-6">
+            <div class="max-w-7xl mx-auto px-4 text-center">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest">TARSAN SEVKİYAT ANALİZ SİSTEMİ © 2026</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const rawData = @Html.Raw(JsonConvert.SerializeObject(Model));
+
+        // 1. Customer Distribution Chart
+        const customerCounts = {};
+        rawData.forEach(item => {
+            customerCounts[item.CustomerName] = (customerCounts[item.CustomerName] || 0) + 1;
+        });
+
+        const customerOptions = {
+            series: Object.values(customerCounts),
+            chart: { type: 'donut', height: 350 },
+            labels: Object.keys(customerCounts),
+            colors: ['#10b981', '#3b82f6', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'],
+            legend: { position: 'bottom' },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '75%',
+                        labels: {
+                            show: true,
+                            total: { show: true, label: 'TOPLAM', fontSize: '12px', fontWeight: 900 }
+                        }
+                    }
+                }
+            }
+        };
+        new ApexCharts(document.querySelector("#customerChart"), customerOptions).render();
+
+        // 2. Temp Trend Chart
+        // Group by date and take average temp
+        const dateGroups = {};
+        rawData.sort((a, b) => new Date(a.Date) - new Date(b.Date)).forEach(item => {
+            const dateStr = new Date(item.Date).toLocaleDateString('tr-TR');
+            if (!dateGroups[dateStr]) dateGroups[dateStr] = { sum: 0, count: 0 };
+            dateGroups[dateStr].sum += item.ProductTemp;
+            dateGroups[dateStr].count += 1;
+        });
+
+        const trendOptions = {
+            series: [{
+                name: 'Ort. Ürün Isısı',
+                data: Object.values(dateGroups).map(g => (g.sum / g.count).toFixed(1))
+            }],
+            chart: { type: 'area', height: 350, toolbar: { show: false } },
+            colors: ['#3b82f6'],
+            stroke: { curve: 'smooth', width: 3 },
+            fill: {
+                type: 'gradient',
+                gradient: { shadeIntensity: 1, opacityFrom: 0.45, opacityTo: 0.05, stops: [20, 100] }
+            },
+            xaxis: { categories: Object.keys(dateGroups) },
+            yaxis: { title: { text: 'Sıcaklık (°C)' } }
+        };
+        new ApexCharts(document.querySelector("#tempTrendChart"), trendOptions).render();
+
+        // 3. Pivot Table Logic
+        function updatePivot() {
+            const groupBy = document.getElementById('groupBy').value;
+            const metric = document.getElementById('metric').value;
+            const body = document.getElementById('pivotBody');
+            
+            document.getElementById('pivotHeaderGroup').innerText = groupBy === 'CustomerName' ? 'MÜŞTERİ' : (groupBy === 'ProductName' ? 'ÜRÜN' : 'DURUM');
+            document.getElementById('pivotHeaderMetric').innerText = metric === 'count' ? 'KAYIT SAYISI' : (metric === 'sumQuantity' ? 'TOPLAM MİKTAR (KG)' : (metric === 'avgTemp' ? 'ORT. ISI (°C)' : 'MAX ISI (°C)'));
+
+            const groups = {};
+            rawData.forEach(item => {
+                const key = item[groupBy] || 'Tanımsız';
+                if (!groups[key]) groups[key] = { count: 0, temps: [], quantities: [] };
+                groups[key].count++;
+                groups[key].temps.push(item.ProductTemp);
+                groups[key].quantities.push(item.Quantity || 0);
+            });
+
+            const totalItems = rawData.length;
+            body.innerHTML = '';
+
+            Object.keys(groups).sort((a, b) => groups[b].count - groups[a].count).forEach(key => {
+                const g = groups[key];
+                let val = 0;
+                if (metric === 'count') val = g.count;
+                else if (metric === 'sumQuantity') val = g.quantities.reduce((a, b) => a + b, 0).toFixed(2);
+                else if (metric === 'avgTemp') val = (g.temps.reduce((a, b) => a + b, 0) / g.temps.length).toFixed(1);
+                else if (metric === 'maxTemp') val = Math.max(...g.temps).toFixed(1);
+
+                const percentage = ((g.count / totalItems) * 100).toFixed(1);
+
+                const row = `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4">
+                            <span class="text-sm font-black text-gray-800">${key}</span>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            <span class="px-4 py-1 bg-emerald-50 text-emerald-700 rounded-full text-sm font-black">${val}</span>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-3">
+                                <span class="text-xs font-bold text-gray-400">${percentage}%</span>
+                                <div class="w-24 bg-gray-100 h-2 rounded-full overflow-hidden">
+                                    <div class="bg-emerald-500 h-full" style="width: ${percentage}%"></div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                body.innerHTML += row;
+            });
+        }
+
+        function updateDetailedReport() {
+            const dateFilter = document.getElementById('reportDateFilter').value;
+            const customerFilter = document.getElementById('reportCustomerFilter').value;
+            const productFilter = document.getElementById('reportProductFilter').value;
+            
+            const body = document.getElementById('detailedReportBody');
+            const totalEl = document.getElementById('detailedReportTotal');
+            
+            let filtered = rawData.filter(item => {
+                let match = true;
+                
+                if (dateFilter) {
+                    const itemDate = item.Date.split('T')[0];
+                    if (itemDate !== dateFilter) match = false;
+                }
+                
+                if (customerFilter && item.CustomerName !== customerFilter) match = false;
+                if (productFilter && item.ProductName !== productFilter) match = false;
+                
+                return match;
+            });
+
+            // Sort by date desc
+            filtered.sort((a, b) => new Date(b.Date) - new Date(a.Date));
+
+            body.innerHTML = '';
+            let totalQty = 0;
+
+            filtered.forEach(item => {
+                const qty = item.Quantity || 0;
+                totalQty += qty;
+                const row = `
+                    <tr class="hover:bg-gray-50 transition-colors">
+                        <td class="px-6 py-4 text-xs font-bold text-gray-500">${new Date(item.Date).toLocaleDateString('tr-TR')}</td>
+                        <td class="px-6 py-4 text-sm font-black text-gray-800">${item.CustomerName}</td>
+                        <td class="px-6 py-4 text-sm font-bold text-gray-600">${item.ProductName}</td>
+                        <td class="px-6 py-4 text-right">
+                            <span class="px-3 py-1 bg-blue-50 text-blue-700 rounded-lg font-mono font-bold text-xs">${qty.toFixed(2)}</span>
+                        </td>
+                    </tr>
+                `;
+                body.innerHTML += row;
+            });
+
+            totalEl.innerText = totalQty.toFixed(2) + ' KG';
+        }
+
+        function populateFilters() {
+            const customerSelect = document.getElementById('reportCustomerFilter');
+            const productSelect = document.getElementById('reportProductFilter');
+            
+            const customers = [...new Set(rawData.map(item => item.CustomerName))].sort();
+            const products = [...new Set(rawData.map(item => item.ProductName))].sort();
+            
+            customers.forEach(c => {
+                const opt = document.createElement('option');
+                opt.value = c;
+                opt.innerText = c;
+                customerSelect.appendChild(opt);
+            });
+            
+            products.forEach(p => {
+                const opt = document.createElement('option');
+                opt.value = p;
+                opt.innerText = p;
+                productSelect.appendChild(opt);
+            });
+        }
+
+        function resetReportFilter() {
+            document.getElementById('reportDateFilter').value = '';
+            document.getElementById('reportCustomerFilter').value = '';
+            document.getElementById('reportProductFilter').value = '';
+            updateDetailedReport();
+        }
+
+        function printDetailedReport() {
+            const date = document.getElementById('reportDateFilter').value;
+            const customer = document.getElementById('reportCustomerFilter').value;
+            const product = document.getElementById('reportProductFilter').value;
+            
+            let filterText = "FİLTRELER: ";
+            filterText += date ? `[TARİH: ${new Date(date).toLocaleDateString('tr-TR')}] ` : "[TÜM TARİHLER] ";
+            filterText += customer ? `[MÜŞTERİ: ${customer}] ` : "[TÜM MÜŞTERİLER] ";
+            filterText += product ? `[ÜRÜN: ${product}] ` : "[TÜM ÜRÜNLER]";
+            
+            document.getElementById('printFilterInfo').innerText = filterText;
+            
+            document.body.classList.add('print-report-only');
+            window.print();
+            
+            // Remove class after print dialog closes
+            setTimeout(() => {
+                document.body.classList.remove('print-report-only');
+            }, 500);
+        }
+
+        // Initial loads
+        populateFilters();
+        updatePivot();
+        updateDetailedReport();
+    </script>
+</body>
+</html>

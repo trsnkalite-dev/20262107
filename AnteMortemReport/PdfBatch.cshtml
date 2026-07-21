@@ -1,0 +1,227 @@
+﻿@model List<ResultAnteMortemReportDto>
+
+@{
+    Layout = null;
+}
+
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+    <meta charset="utf-8" />
+
+    <style>
+        <style >
+        :root {
+            --a4-width: 210mm;
+            --a4-height: 297mm;
+            --border-color: #000;
+            --bg-light: #f4f4f4;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        .a4-page {
+            width: var(--a4-width);
+            height: var(--a4-height);
+            margin: 0 auto;
+            background: #fff;
+            padding: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .report-border {
+            border: 2px solid var(--border-color);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 2mm;
+        }
+
+        .header-grid {
+            display: grid;
+            grid-template-columns: 1fr 60mm;
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 5mm;
+            padding-bottom: 2mm;
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-img {
+            height: 15mm;
+            width: auto;
+        }
+
+        .company-name {
+            font-size: 18pt;
+            font-weight: 900;
+            margin: 0;
+            line-height: 1;
+        }
+
+        .form-name {
+            font-size: 8pt;
+            font-weight: bold;
+            margin: 0;
+            color: #666;
+        }
+
+        .doc-info {
+            border-left: 2px solid var(--border-color);
+            padding-left: 3mm;
+            font-size: 7pt;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .section-header {
+            background: var(--bg-light);
+            border: 1px solid var(--border-color);
+            font-weight: bold;
+            font-size: 9pt;
+            padding: 1mm 3mm;
+            margin-bottom: 2mm;
+        }
+
+        .data-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2mm;
+            margin-bottom: 4mm;
+        }
+
+        .data-item label {
+            display: block;
+            font-size: 6pt;
+            font-weight: bold;
+            margin-bottom: 0.5mm;
+        }
+
+        .data-item .value {
+            border: 1px solid #ccc;
+            padding: 1mm 2mm;
+            font-size: 8pt;
+            min-height: 7mm;
+            background: #fff;
+        }
+
+        .full-width {
+            grid-column: span 3;
+        }
+
+        .scrollable {
+            min-height: 15mm !important;
+            max-height: 25mm;
+            overflow-y: auto;
+        }
+
+        .findings-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 4mm;
+            font-size: 7.5pt;
+        }
+
+            .findings-table th, .findings-table td {
+                border: 1px solid var(--border-color);
+                padding: 0.8mm 2mm;
+            }
+
+            .findings-table th {
+                background: var(--bg-light);
+                text-align: left;
+            }
+
+            .findings-table .center {
+                text-align: center;
+                width: 15mm;
+            }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 50mm 1fr 50mm;
+            gap: 3mm;
+            margin-top: auto;
+            padding-bottom: 5mm;
+        }
+
+        .result-value {
+            border: 2px solid var(--border-color);
+            padding: 3mm;
+            font-weight: bold;
+            font-size: 10pt;
+            text-align: center;
+            background: var(--bg-light);
+        }
+
+        .notes-box {
+            min-height: 25mm !important;
+        }
+
+        .vet-item {
+            margin-bottom: 2mm;
+        }
+
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 50pt;
+            color: rgba(255, 0, 0, 0.1);
+            font-weight: 900;
+            z-index: 9999;
+            pointer-events: none;
+            white-space: nowrap;
+            text-transform: uppercase;
+            border: 8px solid rgba(255, 0, 0, 0.1);
+            padding: 10px 30px;
+            border-radius: 15px;
+            user-select: none;
+        }
+
+        @@media print {
+            body {
+                margin: 0;
+                padding: 0;
+            }
+
+            .d-print-none {
+                display: none !important;
+            }
+
+            .a4-page {
+                width: 100%;
+                height: auto;
+                box-shadow: none;
+                margin: 0;
+            }
+        }
+    </style>
+    </style>
+
+</head>
+
+<body>
+
+    @foreach (var item in Model)
+    {
+        @await Html.PartialAsync("PdfContent", item)
+
+        <div style="page-break-after:always;"></div>
+    }
+
+</body>
+
+</html>

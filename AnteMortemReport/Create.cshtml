@@ -1,0 +1,260 @@
+﻿@model CreateAnteMortemReportDto
+
+
+
+
+<form asp-action="Create" method="post">
+    @Html.AntiForgeryToken()
+
+    <div class="container my-5">
+        <!-- Üst Butonlar -->
+        <div class="d-print-none mb-4">
+            <a asp-controller="AnteMortemReport" asp-action="Index" class="btn btn-secondary">Listeye Dön</a>
+        </div>
+
+        <div class="border border-dark p-4 bg-white shadow-sm rounded-4">
+            <!-- Başlık ve Logo Alanı -->
+            <div class="row border-bottom border-dark pb-3 mb-4 align-items-center">
+                <div class="col-8">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="/img/tarsan_logo.png" alt="Tarsan Logo" style="height: 60px;" />
+                        <div>
+                            <h2 class="fw-bold mb-0">TARSAN</h2>
+                            <p class="small text-muted mb-0 uppercase">Ante Mortem Muayene Formu</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-4 text-end border-start border-dark">
+                    <p class="micro-text mb-0">DOKÜMAN NO: TE-FR-61</p>
+                    <p class="micro-text mb-0">YAYIN TARİHİ: 01.12.2024</p>
+                    <p class="micro-text mb-0">REV.NO: 01</p>
+                    <p class="micro-text mb-0">REV.TARİHİ: 16.05.2026</p>
+                    <p class="micro-text mb-0">SAYFA NO: 01</p>
+                </div>
+            </div>
+
+            <!-- 1. Bölüm: Genel Bilgiler -->
+            <div class="mb-5">
+                <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="bi bi-info-circle me-2"></i>Genel Bilgiler</h6>
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <label class="custom-label">MUAYENE TARİHİ</label>
+                        <input type="date" asp-for="MuayeneTarihi" class="form-control custom-input" id="muayeneTarihi" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="custom-label">MUAYENE NO</label>
+                        <input type="text" asp-for="MuayeneNo" class="form-control custom-input" id="muayeneNo" placeholder="Örn: 2026-0413" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="custom-label">MENŞE BELGESİ NO</label>
+                        <input type="text" asp-for="MenseBelgesiNo" class="form-control custom-input" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="custom-label">PASAPORT DÜZENLEYEN</label>
+                        <input type="text" asp-for="PasaportDuzenleyen" class="form-control custom-input" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="custom-label">ARAÇ/ŞOFÖR BİLGİLERİ</label>
+                        <input type="text" asp-for="NakliyePlakaSofor" class="form-control custom-input" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="custom-label">YETİŞTİRİCİ BİLGİLERİ</label>
+                        <input type="text" asp-for="YetistiriciBilgileri" class="form-control custom-input" />
+                    </div>
+                    <div class="col-md-4">
+                       
+                       
+                            <label class="custom-label">HAYVAN CİNSİ</label>
+                            <select asp-for="HayvanCinsi" class="form-select shadow-sm">
+                                <option value="Dana">Dana</option>
+                                <option value="Düve">Düve</option>
+                                <option value="Kuzu">Kuzu</option>
+                                <option value="Koyun">Koyun</option>
+                                <option value="Tosun">Tosun</option>
+                                <option value="İnek">İnek</option>
+                                <option value="Sığır">Sığır</option>
+                                <option value="Keçi">Keçi</option>
+                                <option value="Oğlak">Oğlak</option>
+                            </select>
+                      
+                    </div>
+                    <div class="col-12">
+                        <label class="custom-label">HAYVAN SAYISI VE KÜPE NUMARALARI</label>
+                        <textarea asp-for="HayvanSayisiKulakKupeleri" class="form-control custom-input" rows="3"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Bölüm: Bulgular (Düzgün Tablo Yapısı) -->
+            <div class="mb-5">
+                <h6 class="fw-bold border-bottom pb-2 mb-3"><i class="bi bi-search me-2"></i>Bulgular</h6>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle border">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">Kriter</th>
+                                <th class="text-center" style="width: 100px;">Evet</th>
+                                <th class="text-center" style="width: 100px;">Hayır</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td class="ps-3">Nakliye ve Bekletme sırasında hayvan refahı koşulları yerine getirilmiş mi?</td>
+                                <td class="text-center"><input type="radio" asp-for="RefahKosullari" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="RefahKosullari" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Hayvanın Besi Durumu Uygun mu?</td>
+                                <td class="text-center"><input type="radio" asp-for="BesiDurumu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="BesiDurumu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Hayvanın Genel Temizliği uygun mu?</td>
+                                <td class="text-center"><input type="radio" asp-for="TemizlikDurumu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="TemizlikDurumu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Davranış Bozukluğu var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="DavranisBozuklugu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="DavranisBozuklugu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Duruş Bozukluğu var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="DurusBozuklugu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="DurusBozuklugu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Yürüyüş Bozukluğu var mı ?</td>
+                                <td class="text-center"><input type="radio" asp-for="YuruyusBozuklugu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="YuruyusBozuklugu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Solunum da Anormalik var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="SolunumAnormallik" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="SolunumAnormallik" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Anormal Bir Renk Tespit edildi mi ?</td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalRenk" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalRenk" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Anormal bir Koku Tepit Edildi mi ?</td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalKoku" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalKoku" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Vücudun Genel Yapısında bir anormalik var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="VucutYapisiAnormallik" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="VucutYapisiAnormallik" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Vücutta Anormal bir akıntı veya uzantı var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalAkinti" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="AnormalAkinti" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Vücutta yara ve zedelenme tespiti var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="YaraZedelenme" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="YaraZedelenme" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Parazit invazyonu görüldü mü?</td>
+                                <td class="text-center"><input type="radio" asp-for="ParazitInvazyonu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="ParazitInvazyonu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Deri ve kılların durumu uygun mu?</td>
+                                <td class="text-center"><input type="radio" asp-for="DeriKilDurumu" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="DeriKilDurumu" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">Vücut ısısı uygun mu?</td>
+                                <td class="text-center"><input type="radio" asp-for="VucutIsisi" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="VucutIsisi" value="false" class="form-check-input" /></td>
+                            </tr>
+                            <tr>
+                                <td class="ps-3">İhbarı mecburi hastalık var mı?</td>
+                                <td class="text-center"><input type="radio" asp-for="IhbariMecburHastalik" value="true" class="form-check-input" /></td>
+                                <td class="text-center"><input type="radio" asp-for="IhbariMecburHastalik" value="false" class="form-check-input" /></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 3. Bölüm: Karar ve Onay -->
+            <div class="row g-4">
+                <div class="col-md-12">
+                    <label class="custom-label">DİĞER DURUMLAR</label>
+                    <input type="text" asp-for="DigerDurumlar" class="form-control custom-input" />
+                </div>
+                <div class="col-md-12">
+                    <label class="custom-label">AÇIKLAMALAR</label>
+                    <textarea asp-for="Aciklamalar" class="form-control custom-input" rows="2"></textarea>
+                </div>
+                <div class="col-md-6">
+                    <label class="custom-label">MUAYENE SONUCU</label>
+                    <select asp-for="Sonuc" class="form-select custom-input">
+                        <option value="Kesime uygun">Kesime uygun</option>
+                        <option value="Kesime uygun değil">Kesime uygun değil</option>
+                        <option value="Özle Şartlar altında Kesim">Özle Şartlar altında Kesim</option>
+                    </select>
+                </div>
+                <div class="col-md-6">
+                    <label class="custom-label">VETERİNER HEKİM</label>
+                    <input type="text" asp-for="VeterinerAdSoyad" class="form-control custom-input" />
+                    <label class="custom-label">VETERİNER SİCİL NO/İMZA</label>
+                    <input type="text" asp-for="VeterinerSicilNo" class="form-control custom-input" />
+                </div>
+            </div>
+
+            <!-- Kaydet Butonu -->
+            <div class="text-end mt-5">
+                <button type="submit" class="btn btn-dark px-5 py-2 fw-bold">
+                    <i class="bi bi-save me-2"></i>Raporu Kaydet
+                </button>
+            </div>
+        </div>
+    </div>
+</form>
+
+<style>
+    .custom-label { font-size: 11px; font-weight: 800; color: #6c757d; margin-bottom: 5px; display: block; }
+    .custom-input { border-radius: 8px !important; border: 1px solid #dee2e6 !important; }
+    .micro-text { font-size: 10px; font-weight: bold; }
+</style>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const dateInput = document.getElementById('muayeneTarihi');
+            const noInput = document.getElementById('muayeneNo');
+            
+            function updateNo() {
+                const dateVal = dateInput.value;
+                if (dateVal) {
+                    const date = new Date(dateVal);
+                    if (!isNaN(date.getTime())) {
+                        const year = date.getFullYear();
+                        const month = String(date.getMonth() + 1).padStart(2, '0');
+                        const day = String(date.getDate()).padStart(2, '0');
+                        noInput.value = `${year}-${month}${day}`;
+                    }
+                }
+            }
+
+            if (!dateInput.value) {
+                const today = new Date().toISOString().split('T')[0];
+                dateInput.value = today;
+            }
+            
+            updateNo();
+            
+            dateInput.addEventListener('change', updateNo);
+        });
+    </script>
+}
+
+
+
